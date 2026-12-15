@@ -22,17 +22,21 @@ function init3D(){
  const hemi=new THREE.HemisphereLight(0xffffff,0x66818b,2.0);scene.add(hemi);const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-8,15,7);scene.add(sun);
  const worldMat=new CANNON.Material("world");world=new CANNON.World({gravity:new CANNON.Vec3(0,-19,0)});world.broadphase=new CANNON.SAPBroadphase(world);world.allowSleep=true;world.defaultContactMaterial.friction=.35;world.defaultContactMaterial.restitution=.08;clock=new THREE.Clock();
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),mat(0x83b5bd));floor.rotation.x=-Math.PI/2;floor.position.y=-5.5;scene.add(floor);
- // Arena is a compact grid of independently simulated tiles.
- const tileMat=[0x75b7aa,0x82c2b5,0x91cbbd,0x6ca99f];
- for(let x=-2;x<=2;x++)for(let z=-2;z<=2;z++){
-   const tile=new THREE.Mesh(new THREE.BoxGeometry(3.85,.45,3.85),mat(tileMat[(x+z+8)%4]));tile.position.set(x*4,0,z*4);scene.add(tile);
-   const body=new CANNON.Body({mass:0,shape:new CANNON.Box(new CANNON.Vec3(1.925,.225,1.925)),position:new CANNON.Vec3(x*4,0,z*4),material:worldMat});body.userData={tile:true,mesh:tile,homeY:0,falling:false,delay:0};world.addBody(body);groundBodies.push(body);
-   const edge=new THREE.Mesh(new THREE.BoxGeometry(3.9,.06,3.9),mat(0xd9e7d9));edge.position.set(x*4,.25,z*4);scene.add(edge);
+ // A single clean brawler arena: broad safe floor, raised rim and a few chunky obstacles.
+ const arenaFloor=new THREE.Mesh(new THREE.CylinderGeometry(12.2,12.2,.65,32),mat(0x77b8a8));
+ arenaFloor.position.y=-.35;scene.add(arenaFloor);
+ const arenaTop=new THREE.Mesh(new THREE.CylinderGeometry(11.9,11.9,.12,32),mat(0x9bd0bd));
+ arenaTop.position.y=.035;scene.add(arenaTop);
+ const rim=new THREE.Mesh(new THREE.TorusGeometry(11.95,.34,6,40),mat(0xe7c78d));
+ rim.rotation.x=Math.PI/2;rim.position.y=.15;scene.add(rim);
+ // Low-cost padded bumpers make the arena feel playful without clutter.
+ for(let i=0;i<8;i++){
+   const a=i*Math.PI/4,x=Math.cos(a)*7.6,z=Math.sin(a)*7.6;
+   const bumper=new THREE.Mesh(new THREE.CylinderGeometry(.62,.72,.8,10),mat(i%2?0xe8b36f:0x6d9fbd));
+   bumper.position.set(x,.48,z);scene.add(bumper);
  }
- // Soft perimeter bumpers, outside the playable tiles.
- for(let i=0;i<4;i++){const a=i*Math.PI/2;const rail=new THREE.Mesh(new THREE.BoxGeometry(1,.6,19.5),mat(0x557f86));rail.position.set(Math.cos(a)*10.4,.3,Math.sin(a)*10.4);rail.rotation.y=a;scene.add(rail);}
- // Simple clouds and distant rounded hills give depth without costly detail.
- for(let i=0;i<18;i++){const g=new THREE.Mesh(new THREE.SphereGeometry(1,8,6),mat(i%2?0xb9d5d7:0xa8cbd0));g.scale.set(2+Math.random()*3,.6+Math.random(),1.5);g.position.set((Math.random()-.5)*65,7+Math.random()*12,(Math.random()-.5)*65);scene.add(g);}
+ // Distant simple scenery keeps the arena readable on integrated graphics.
+ for(let i=0;i<14;i++){const hill=new THREE.Mesh(new THREE.SphereGeometry(1,8,6),mat(i%2?0xb9d5d7:0xa8cbd0));hill.scale.set(2.5,.65,1.7);hill.position.set((Math.random()-.5)*65,6+Math.random()*7,(Math.random()-.5)*65);scene.add(hill);}
  const bodyShape=new CANNON.Sphere(.48);playerBody=new CANNON.Body({mass:5,shape:bodyShape,position:new CANNON.Vec3(0,2,0),linearDamping:.18,angularDamping:.85});playerBody.fixedRotation=true;playerBody.updateMassProperties();world.addBody(playerBody);
  playerVisual=makeCharacter(0);scene.add(playerVisual);
  window.addEventListener("resize",resize);
@@ -43,10 +47,21 @@ function init3D(){
  document.addEventListener("mousemove",e=>{if(document.pointerLockElement===renderer.domElement)yaw-=e.movementX*.0025});
 }
 function makeCharacter(index){
- const group=new THREE.Group(),color=COLORS[index%COLORS.length];const body=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.48,3,7),mat(color));body.position.y=.02;group.add(body);
- const belly=new THREE.Mesh(new THREE.SphereGeometry(.22,8,6),mat(0xf4ead8));belly.scale.set(1,.72,.45);belly.position.set(0,-.04,.31);group.add(belly);
- const eyeMat=mat(0x26343a);for(const x of [-.13,.13]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,6,5),eyeMat);eye.position.set(x,.18,.35);group.add(eye);}
- const footMat=mat(0x425b60);for(const x of [-.2,.2]){const foot=new THREE.Mesh(new THREE.SphereGeometry(.16,7,5),footMat);foot.scale.set(1,.65,1.25);foot.position.set(x,-.42,.06);group.add(foot);}
+ const group=new THREE.Group(),color=COLORS[index%COLORS.length];
+ const skin=mat(color),bellyMat=mat(0xf5ead8),dark=mat(0x34454a),eyeMat=new THREE.MeshStandardMaterial({color:0x202b31,roughness:.45});
+ const torso=new THREE.Mesh(new THREE.SphereGeometry(.48,12,10),skin);torso.scale.set(.88,1.12,.72);torso.position.y=.72;group.add(torso);
+ const belly=new THREE.Mesh(new THREE.SphereGeometry(.29,10,8),bellyMat);belly.scale.set(1,.92,.36);belly.position.set(0,.68,.34);group.add(belly);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.39,12,10),skin);head.position.set(0,1.48,.04);group.add(head);
+ // Small ears and a friendly, readable face.
+ for(const x of [-.25,.25]){const ear=new THREE.Mesh(new THREE.SphereGeometry(.14,8,6),skin);ear.scale.set(.72,1.15,.65);ear.position.set(x,1.78,.02);group.add(ear);}
+ for(const x of [-.13,.13]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.045,7,6),eyeMat);eye.position.set(x,1.53,.385);group.add(eye);}
+ const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.105,8,6),bellyMat);muzzle.scale.set(1,.65,.65);muzzle.position.set(0,1.38,.39);group.add(muzzle);
+ const arms=[],feet=[];
+ for(const x of [-.48,.48]){
+   const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.14,.36,3,7),skin);arm.position.set(x,.78,.02);arm.rotation.z=x<0?-.32:.32;group.add(arm);arms.push(arm);
+   const foot=new THREE.Mesh(new THREE.SphereGeometry(.19,8,6),dark);foot.scale.set(1,.62,1.35);foot.position.set(x*.48,.16,.12);group.add(foot);feet.push(foot);
+ }
+ group.userData={torso,head,arms,feet,phase:Math.random()*Math.PI*2};
  return group;
 }
 function resize(){if(!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.35))}
@@ -70,8 +85,8 @@ function updateGrab(dt){if(!grabbed)return;const p=remotePlayers.get(grabbed);if
 function updateTiles(dt){elapsed+=dt;for(const b of groundBodies){const d=Math.hypot(playerBody.position.x-b.position.x,playerBody.position.z-b.position.z);if(d<1.2&&!b.userData.falling&&Math.random()<dt*.13){b.userData.falling=true;b.userData.delay=1.2;b.mass=18;b.type=CANNON.Body.DYNAMIC;b.updateMassProperties();b.velocity.set(0,-.2,0);}}
  for(const b of groundBodies){if(b.userData.falling){b.userData.delay-=dt;b.userData.mesh.position.copy(b.position);b.userData.mesh.quaternion.copy(b.quaternion);if(b.position.y< -12){world.removeBody(b);b.userData.falling=false;b.userData.mesh.visible=false;}}}
 }
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.033);if(joined&&!roundOver){handleKeys();updateGrab(dt);world.step(1/60,dt,3);updateTiles(dt);if(playerBody.position.y< -4&&alive){alive=false;roundOver=true;$("#centerMessage").textContent="YOU FELL!";$("#roundStatus").textContent="ELIMINATED";setTimeout(()=>{if(joined)startRound()},3500)}if(punchCooldown>0)punchCooldown-=dt;if(shoveCooldown>0)shoveCooldown-=dt;
- playerVisual.position.set(playerBody.position.x,playerBody.position.y,playerBody.position.z);playerVisual.rotation.y=yaw;
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.033);if(joined&&!roundOver){handleKeys();updateGrab(dt);world.step(1/60,dt,3);if(playerBody.position.y< -4&&alive){alive=false;roundOver=true;$("#centerMessage").textContent="YOU FELL!";$("#roundStatus").textContent="ELIMINATED";setTimeout(()=>{if(joined)startRound()},3500)}if(punchCooldown>0)punchCooldown-=dt;if(shoveCooldown>0)shoveCooldown-=dt;
+ playerVisual.position.set(playerBody.position.x,playerBody.position.y-.45,playerBody.position.z);playerVisual.rotation.y=yaw;\n const speed=Math.min(1,Math.hypot(playerBody.velocity.x,playerBody.velocity.z)/6),phase=performance.now()*.012;playerVisual.userData.torso.scale.y=1.12+Math.sin(phase)*speed*.055;playerVisual.userData.head.rotation.z=Math.sin(phase*.5)*speed*.08;playerVisual.userData.arms.forEach((a,i)=>{a.rotation.x=Math.sin(phase+(i*Math.PI))*speed*.65;a.rotation.z=(i===0?-.32:.32)+Math.sin(phase*.5+i)*speed*.12});playerVisual.userData.feet.forEach((f,i)=>{f.position.y=.16+Math.max(0,Math.sin(phase+i*Math.PI))*.11*speed});
  const dir=new THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw));const desired=new THREE.Vector3(playerBody.position.x+dir.x*8,playerBody.position.y+7,playerBody.position.z+dir.z*8);camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(playerBody.position.x,playerBody.position.y,playerBody.position.z);
  if(socket&&Math.random()<.22)socket.emit("state",{x:playerBody.position.x,y:playerBody.position.y,z:playerBody.position.z,rot:yaw,action:grabbed?"grab":"idle"});
  $("#aliveCount").textContent=(remotePlayers.size+1-(alive?0:1))+" ALIVE";
