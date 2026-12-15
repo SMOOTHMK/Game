@@ -22,7 +22,7 @@ io.on("connection",socket=>{
     if(typeof state?.action==="string")p.action=state.action;
     socket.to(socket.data.room).emit("playerState",{id:socket.id,...p});
   });
-  socket.on("event",data=>{if(socket.data.room)socket.to(socket.data.room).emit("gameEvent",data);});
+  socket.on("event",data=>{if(socket.data.room)socket.to(socket.data.room).emit("gameEvent",{...data,from:socket.id});});
   socket.on("disconnect",()=>{const code=socket.data.room,room=rooms.get(code);if(!room)return;room.delete(socket.id);socket.to(code).emit("playerLeft",socket.id);if(!room.size)rooms.delete(code);});
 });
 const PORT=process.env.PORT||3001; http.listen(PORT,"0.0.0.0",()=>console.log("Game server listening on "+PORT));
