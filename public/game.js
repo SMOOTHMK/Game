@@ -198,7 +198,7 @@ function drawVehicle(p) {
   // Driver's head is deliberately exposed above the roof: this is the vulnerable hitbox.
   if(headPop && headPop.slot===p.slot) return;
   const facing=p.slot===1?1:-1;
-  const hx=p.x+facing*w*.18, hy=p.y-h/2-12;
+  const hx=p.x+facing*w*.42, hy=p.y-h/2-12;
   ctx.fillStyle="#342b3b";ctx.fillRect(Math.round(hx-9),Math.round(hy-9),18,18);
   ctx.fillStyle=p.slot===1?"#ffd4a3":"#f4c6a0";ctx.fillRect(Math.round(hx-7),Math.round(hy-7),14,14);
   ctx.fillStyle="#342b3b";ctx.fillRect(Math.round(hx+(facing>0?1:-5)),Math.round(hy-3),4,3);
