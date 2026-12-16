@@ -61,7 +61,7 @@ function makePlayer(id, slot, name) {
   const p = {
     id, slot, name: name || (slot === 1 ? "PLAYER 1" : "PLAYER 2"),
     vehicle, x: slot === 1 ? 160 : 740, y: ARENA.floor - vehicleStats(vehicle).height / 2,
-    vx: 0, vy: 0, angle: slot === 1 ? 0 : Math.PI, angularVelocity: 0, onGround: true,
+    vx: 0, vy: 0, angle: 0, angularVelocity: 0, onGround: true,
     input: { left: false, right: false, jump: false }, jumpReady: true
   };
   return p;
@@ -77,7 +77,7 @@ function resetRound(room) {
     const stats = vehicleStats(p.vehicle);
     p.x = p.slot === 1 ? 160 : 740;
     p.y = ARENA.floor - stats.height / 2;
-    p.vx = 0; p.vy = 0; p.angle = p.slot === 1 ? 0 : Math.PI; p.angularVelocity = 0;
+    p.vx = 0; p.vy = 0; p.angle = 0; p.angularVelocity = 0;
     p.onGround = true; p.input = { left: false, right: false, jump: false }; p.jumpReady = true;
   }
   room.roundEndsAt = 0;
