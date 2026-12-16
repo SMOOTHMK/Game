@@ -104,6 +104,7 @@ socket.on("roundResult", result => {
     head:"OPPONENT HIT YOUR HEAD!",
     wall:"HEAD HIT THE WALL!",
     ceiling:"HEAD HIT THE CEILING!",
+    ground:"HELMET HIT THE GROUND!",
     out:"FELL OUT OF THE ARENA!"
   }[result.reason] || "KNOCKED OUT!";
   setMessage("gameMessage", "PLAYER " + result.loser + " — " + reasonText);
@@ -361,7 +362,7 @@ function drawDetachedHead(x,y) {
 function drawGame(state) {
   drawBackground(state.map);
   state.players.forEach(drawVehicle);
-  ctx.fillStyle="#ffffffaa";ctx.font="bold 12px Rajdhani";ctx.textAlign="left";ctx.fillText("5 LIVES EACH • HEAD HIT = OUT",14,24);
+  ctx.fillStyle="#ffffffaa";ctx.font="bold 12px Rajdhani";ctx.textAlign="left";ctx.fillText("5 LIVES EACH • HELMET HIT = LOSE A LIFE",14,24);
   if(headPop) drawDetachedHead(headPop.x,headPop.y);
 }
 function animateHeadPop() {
