@@ -14,7 +14,7 @@ const rooms = new Map();
 const MAPS = ["sunset", "frost", "foundry", "jungle", "volcano", "neon", "skytemple", "candy"];
 const VEHICLES = ["buggy", "monster", "racer", "tractor", "tank", "rally", "kart", "bus", "pickup", "drill", "rocket", "bike"];
 const TICK_RATE = 30;
-const ARENA = { width: 900, height: 500, floor: 430, ceiling: 265, wall: 10 };
+const ARENA = { width: 900, height: 500, floor: 430, ceiling: 92, wall: 4 };
 
 function pickRandom(list) { return list[Math.floor(Math.random() * list.length)]; }
 function pickNextMap(room) {
@@ -30,17 +30,17 @@ function makeCode() {
 }
 function vehicleStats(type) {
   const all = {
-    buggy:   { width: 58, height: 29, accel: .42, jump: 10.2, weight: 1.0 },
-    monster: { width: 78, height: 42, accel: .29, jump: 9.5, weight: 1.45 },
-    racer:   { width: 62, height: 24, accel: .53, jump: 10.0, weight: .85 },
-    tractor: { width: 70, height: 38, accel: .30, jump: 9.4, weight: 1.3 },
-    tank:    { width: 76, height: 36, accel: .27, jump: 9.0, weight: 1.6 },
+    buggy:   { width: 58, height: 29, accel: .42, jump: 12.0, weight: 1.0 },
+    monster: { width: 78, height: 42, accel: .29, jump: 11.4, weight: 1.45 },
+    racer:   { width: 62, height: 24, accel: .53, jump: 11.8, weight: .85 },
+    tractor: { width: 70, height: 38, accel: .30, jump: 11.3, weight: 1.3 },
+    tank:    { width: 76, height: 36, accel: .27, jump: 11.0, weight: 1.6 },
     rally:   { width: 66, height: 28, accel: .46, jump: 10.0, weight: 1.0 },
-    kart:    { width: 52, height: 23, accel: .56, jump: 10.3, weight: .75 },
-    bus:     { width: 82, height: 44, accel: .25, jump: 8.8, weight: 1.7 },
-    pickup:  { width: 72, height: 34, accel: .35, jump: 9.6, weight: 1.2 },
-    drill:   { width: 74, height: 35, accel: .32, jump: 9.3, weight: 1.35 },
-    rocket:  { width: 68, height: 25, accel: .50, jump: 10.4, weight: .9 },
+    kart:    { width: 52, height: 23, accel: .56, jump: 12.2, weight: .75 },
+    bus:     { width: 82, height: 44, accel: .25, jump: 10.8, weight: 1.7 },
+    pickup:  { width: 72, height: 34, accel: .35, jump: 11.5, weight: 1.2 },
+    drill:   { width: 74, height: 35, accel: .32, jump: 11.2, weight: 1.35 },
+    rocket:  { width: 68, height: 25, accel: .50, jump: 12.0, weight: .9 },
     bike:    { width: 62, height: 25, accel: .46, jump: 10.0, weight: .85 }
   };
   return all[type] || all.buggy;
@@ -48,12 +48,12 @@ function vehicleStats(type) {
 function headPosition(p) {
   const s = vehicleStats(p.vehicle);
   // The helmet follows the vehicle's rotation instead of staying upright.
-  const localX = 4, localY = -s.height / 2 - 10;
+  const localX = 4, localY = -s.height / 2 - 16;
   const angle = p.angle || 0;
   return {
     x: p.x + localX * Math.cos(angle) - localY * Math.sin(angle),
     y: p.y + localX * Math.sin(angle) + localY * Math.cos(angle),
-    r: 9
+    r: 7
   };
 }
 function makePlayer(id, slot, name) {
@@ -218,7 +218,7 @@ function updatePlayer(p, map) {
   if (!p.input.jump) p.jumpReady = true;
 
   const previousBottom = p.y + stats.height / 2;
-  p.vy = Math.min(p.vy + .48, 11.5);
+  p.vy = Math.min(p.vy + .38, 11.5);
   p.x += p.vx;
   p.y += p.vy;
   p.onGround = false;
@@ -294,9 +294,12 @@ function checkHeadHits(room) {
       !(head.x > gap[0] && head.x < gap[1]) &&
       head.y + head.r >= ARENA.floor;
     if (onFloor) return endRound(room, p.slot, "ground");
+    // Platforms are solid to vehicles, but their undersides must not
+    // instantly knock a driver out just because the vehicle jumps upward.
+    // A helmet only loses when it lands onto a platform from above.
     for (const [left, right, top] of mapPlatforms(room.map)) {
       if (head.x + head.r > left && head.x - head.r < right &&
-          head.y + head.r >= top && head.y - head.r < top + 8) {
+          head.y + head.r >= top && head.y - head.r < top + 3 && p.vy >= 0) {
         return endRound(room, p.slot, "ground");
       }
     }
