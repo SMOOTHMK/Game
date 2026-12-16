@@ -141,34 +141,60 @@ window.addEventListener("blur", () => { keys = {left:false,right:false,jump:fals
 
 function pixelRect(x,y,w,h,color) { ctx.fillStyle=color; ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h)); }
 function drawBackground(map) {
-  const palettes = {
-    sunset:{sky:"#ef936d",far:"#bb665b",near:"#75475b",ground:"#49344d",trim:"#f6c16d"},
-    frost:{sky:"#8dcbdc",far:"#6c9bb9",near:"#466b91",ground:"#263e62",trim:"#d9f6f5"},
-    foundry:{sky:"#56516b",far:"#45445e",near:"#30354f",ground:"#24283b",trim:"#ff9b45"},
-    jungle:{sky:"#8dbb78",far:"#567f58",near:"#355b49",ground:"#263d36",trim:"#d7c56b"},
-    volcano:{sky:"#6b4050",far:"#853e42",near:"#4d303f",ground:"#282637",trim:"#ff794d"},
-    neon:{sky:"#282c69",far:"#3c4284",near:"#262d5b",ground:"#171d3b",trim:"#6ff5e5"},
-    skytemple:{sky:"#9ac9ec",far:"#8b9ac9",near:"#586a9b",ground:"#39476e",trim:"#f4df9a"},
-    candy:{sky:"#f1a9d0",far:"#c47ab1",near:"#805b9c",ground:"#513d70",trim:"#fff0a8"}
+  const themes={
+    sunset:["#e98c68","#ad594f","#694052","#382c45","#ffd078","#ffad55"],
+    frost:["#9bd7e9","#648eae","#355a80","#1d3555","#e2ffff","#8deaff"],
+    foundry:["#4b4c65","#34394f","#242b40","#171f31","#ff9a42","#ff6b3d"],
+    jungle:["#83b978","#4c7a53","#294c3d","#1c332d","#e2d27a","#a5e66d"],
+    volcano:["#613b4b","#8c3e42","#4a2938","#211e2d","#ff7844","#ff4d32"],
+    neon:["#202958","#303d78","#1c2851","#11182f","#73f5e7","#e66cff"],
+    skytemple:["#a4d5f0","#8498c4","#52648f","#303e62","#fff0b0","#fff0b0"],
+    candy:["#f4a8d0","#bd72a9","#79518f","#49365f","#fff1aa","#ff78c5"]
   };
-  const p=palettes[map]||palettes.sunset;
-  pixelRect(0,0,900,500,p.sky);
-  for(let i=0;i<9;i++){const x=i*112;pixelRect(x,90+(i%3)*18,66,12,"#ffffff22");pixelRect(x+14,78+(i%3)*18,38,12,"#ffffff22");}
-  pixelRect(0,285,900,145,p.far);
-  for(let i=0;i<10;i++){const x=i*102;pixelRect(x,250+(i%2)*25,54,180,p.near);pixelRect(x+12,230+(i%2)*25,30,20,p.near);}
+  const [sky,far,near,ground,trim,glow]=themes[map]||themes.sunset;
+  pixelRect(0,0,900,500,sky);
+  // Distinct landmark silhouettes for every arena.
+  if(map==="sunset"){
+    for(let x=0;x<900;x+=135){pixelRect(x,245,90,185,far);pixelRect(x+18,220,54,25,far);}
+    pixelRect(710,70,64,64,trim);
+    for(let x=35;x<900;x+=170){pixelRect(x,180,12,250,near);pixelRect(x-18,180,48,8,glow);}
+  }else if(map==="frost"){
+    for(let x=0;x<900;x+=115){pixelRect(x+25,180,22,250,"#d8f5f5");pixelRect(x,220,70,210,far);pixelRect(x+8,205,54,15,"#d8f5f5");}
+  }else if(map==="foundry"){
+    for(let x=30;x<900;x+=145){pixelRect(x,160,22,270,near);pixelRect(x-18,160,58,12,trim);pixelRect(x+26,190,42,8,glow);}
+    for(let x=90;x<900;x+=260){pixelRect(x,90,8,100,near);pixelRect(x-20,88,48,8,trim);}
+  }else if(map==="jungle"){
+    for(let x=15;x<900;x+=118){pixelRect(x+35,140,16,290,near);pixelRect(x,140,85,18,far);pixelRect(x+12,122,62,18,"#72a95b");pixelRect(x+25,105,38,17,"#9ac56c");}
+    for(let x=80;x<900;x+=260){pixelRect(x,285,12,145,"#8b7850");pixelRect(x-12,285,36,9,"#c3a76c");}
+  }else if(map==="volcano"){
+    for(let x=0;x<900;x+=130){pixelRect(x,230,90,200,near);pixelRect(x+18,190,54,40,far);pixelRect(x+32,170,25,20,glow);}
+    pixelRect(0,400,900,30,"#e64d32");
+  }else if(map==="neon"){
+    for(let x=25;x<900;x+=125){const h=110+(x%4)*22;pixelRect(x,430-h,76,h,near);pixelRect(x+8,438-h,60,6,glow);for(let y=450-h;y<420;y+=28)pixelRect(x+12,y,10,8,trim);}
+    pixelRect(0,125,900,5,glow);
+  }else if(map==="skytemple"){
+    for(let x=25;x<900;x+=155){pixelRect(x+18,175,42,255,near);pixelRect(x,175,78,13,trim);pixelRect(x+8,188,62,9,far);}
+    pixelRect(0,100,900,6,"#ffffff77");
+  }else{
+    for(let x=20;x<900;x+=145){pixelRect(x+20,205,42,225,"#fff0a8");pixelRect(x,205,82,16,far);pixelRect(x+8,221,66,9,near);}
+    pixelRect(70,90,72,72,"#ffe8a1");
+  }
+  pixelRect(0,285,900,145,far);
+  for(let x=0;x<900;x+=102){pixelRect(x,310,54,120,near);pixelRect(x+12,290,30,20,near);}
   const gaps={sunset:[385,515],frost:[250,365],foundry:[520,665],jungle:[400,535],volcano:[300,475],neon:[420,545],skytemple:[350,520],candy:[220,350]};
   const gap=gaps[map]||[385,515];
-  pixelRect(0,430,gap[0],70,p.ground);
-  pixelRect(gap[1],430,900-gap[1],70,p.ground);
-  pixelRect(gap[0],430,gap[1]-gap[0],70,map==="volcano"?"#f05a36":"#111a2c");
-  pixelRect(0,430,gap[0],7,p.trim);pixelRect(gap[1],430,900-gap[1],7,p.trim);
-  pixelRect(0,146,900,8,"#1c263b");pixelRect(0,154,900,3,p.trim);
-  for(let x=12;x<900;x+=42)if(x<gap[0]-20||x>gap[1]+5)pixelRect(x,451,18,3,"#ffffff20");
-  if(map==="foundry"||map==="volcano"){for(let x=70;x<900;x+=210){pixelRect(x,160,12,270,"#25283b");pixelRect(x-15,160,42,9,p.trim);}}
-  if(map==="frost"||map==="skytemple"){for(let x=35;x<900;x+=170)pixelRect(x,422,42,8,p.trim);}
-  if(map==="jungle"){for(let x=55;x<900;x+=150){pixelRect(x,190,18,240,"#294a3c");pixelRect(x-12,190,42,10,"#b6c66b");}}
-  if(map==="neon"){for(let x=50;x<900;x+=160){pixelRect(x,170,70,260,"#20234b");pixelRect(x+8,190,54,8,p.trim);pixelRect(x+8,220,54,5,"#75e9f1");}}
-  if(map==="candy"){for(let x=40;x<900;x+=150){pixelRect(x,200,24,230,"#fff0a8");pixelRect(x-8,190,40,18,"#e57db4");}}
+  pixelRect(0,430,gap[0],70,ground);pixelRect(gap[1],430,900-gap[1],70,ground);
+  pixelRect(gap[0],430,gap[1]-gap[0],70,map==="volcano"?"#f05a36":"#101729");
+  pixelRect(0,430,gap[0],8,trim);pixelRect(gap[1],430,900-gap[1],8,trim);
+  const platforms={sunset:[[235,345,335],[570,690,315]],frost:[[150,285,330],[600,760,300]],foundry:[[170,310,320],[535,700,345]],jungle:[[260,390,325],[560,720,300]],volcano:[[145,290,340],[610,770,315]],neon:[[180,330,325],[570,735,305]],skytemple:[[240,390,315],[565,735,330]],candy:[[145,300,320],[590,755,315]]};
+  for(const [left,right,top] of (platforms[map]||platforms.sunset)){
+    pixelRect(left,top,right-left,13,trim);pixelRect(left+8,top+13,right-left-16,8,near);
+    pixelRect(left+15,top+21,8,18,glow);pixelRect(right-23,top+21,8,18,glow);
+  }
+  pixelRect(0,265,900,5,"#1a2238");pixelRect(0,270,900,3,trim);
+  for(let x=12;x<900;x+=44)pixelRect(x,276,18,3,"#ffffff22");
+  if(map==="volcano")for(let x=gap[0]+12;x<gap[1]-8;x+=28)pixelRect(x,414,12,8,"#ffb34d");
+  if(map==="neon")for(let x=gap[0]+10;x<gap[1]-8;x+=24)pixelRect(x,410,10,5,glow);
 }
 function vehicleShape(type) {
   const shapes = {
