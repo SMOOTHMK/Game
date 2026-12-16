@@ -156,9 +156,14 @@ function drawBackground(map) {
   for(let i=0;i<9;i++){const x=i*112;pixelRect(x,90+(i%3)*18,66,12,"#ffffff22");pixelRect(x+14,78+(i%3)*18,38,12,"#ffffff22");}
   pixelRect(0,285,900,145,p.far);
   for(let i=0;i<10;i++){const x=i*102;pixelRect(x,250+(i%2)*25,54,180,p.near);pixelRect(x+12,230+(i%2)*25,30,20,p.near);}
-  pixelRect(0,430,900,70,p.ground);pixelRect(0,430,900,7,p.trim);
+  const gaps={sunset:[385,515],frost:[250,365],foundry:[520,665],jungle:[400,535],volcano:[300,475],neon:[420,545],skytemple:[350,520],candy:[220,350]};
+  const gap=gaps[map]||[385,515];
+  pixelRect(0,430,gap[0],70,p.ground);
+  pixelRect(gap[1],430,900-gap[1],70,p.ground);
+  pixelRect(gap[0],430,gap[1]-gap[0],70,map==="volcano"?"#f05a36":"#111a2c");
+  pixelRect(0,430,gap[0],7,p.trim);pixelRect(gap[1],430,900-gap[1],7,p.trim);
   pixelRect(0,146,900,8,"#1c263b");pixelRect(0,154,900,3,p.trim);
-  for(let x=12;x<900;x+=42)pixelRect(x,451,18,3,"#ffffff20");
+  for(let x=12;x<900;x+=42)if(x<gap[0]-20||x>gap[1]+5)pixelRect(x,451,18,3,"#ffffff20");
   if(map==="foundry"||map==="volcano"){for(let x=70;x<900;x+=210){pixelRect(x,160,12,270,"#25283b");pixelRect(x-15,160,42,9,p.trim);}}
   if(map==="frost"||map==="skytemple"){for(let x=35;x<900;x+=170)pixelRect(x,422,42,8,p.trim);}
   if(map==="jungle"){for(let x=55;x<900;x+=150){pixelRect(x,190,18,240,"#294a3c");pixelRect(x-12,190,42,10,"#b6c66b");}}
