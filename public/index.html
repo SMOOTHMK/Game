@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>Pixel Crash Arena</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand-mark">PCA</div>
+      <div>
+        <p class="eyebrow">ONLINE VEHICLE BRAWLER</p>
+        <h1>PIXEL CRASH ARENA</h1>
+      </div>
+      <div class="connection"><span id="connectionDot"></span><span id="connectionText">CONNECTING</span></div>
+    </header>
+
+    <section id="menu" class="panel menu-panel">
+      <div class="hero-copy">
+        <p class="eyebrow">TWO PLAYERS. ONE ARENA.</p>
+        <h2>Crash. Flip. <span>Win.</span></h2>
+        <p>Create a room and share its code with a friend. Both players can join from different computers over the internet.</p>
+      </div>
+      <label class="field-label" for="playerName">YOUR NAME</label>
+      <input id="playerName" maxlength="14" placeholder="PLAYER" autocomplete="nickname">
+      <div class="menu-actions">
+        <button id="createBtn" class="button primary">CREATE ROOM</button>
+        <div class="join-row">
+          <input id="roomCode" maxlength="5" placeholder="ROOM CODE" aria-label="Room code">
+          <button id="joinBtn" class="button secondary">JOIN</button>
+        </div>
+      </div>
+      <p id="menuMessage" class="message" aria-live="polite"></p>
+      <div class="howto">
+        <div><b>01</b><span>Create a room</span></div>
+        <div><b>02</b><span>Share the 5-letter code</span></div>
+        <div><b>03</b><span>Pick a ride and battle</span></div>
+      </div>
+    </section>
+
+    <section id="lobby" class="panel lobby-panel hidden">
+      <div class="section-heading">
+        <div><p class="eyebrow">PRIVATE MATCH</p><h2>ROOM <span id="roomCodeDisplay">-----</span></h2></div>
+        <button id="copyBtn" class="button small">COPY CODE</button>
+      </div>
+      <div class="players">
+        <div class="player-card"><span class="player-number">P1</span><strong id="p1Name">PLAYER 1</strong><small id="p1Status">HOST</small></div>
+        <div class="versus">VS</div>
+        <div class="player-card"><span class="player-number alt">P2</span><strong id="p2Name">WAITING...</strong><small id="p2Status">NOT CONNECTED</small></div>
+      </div>
+      <p class="field-label">CHOOSE YOUR VEHICLE</p>
+      <div class="vehicle-picker">
+        <button class="vehicle-option selected" data-vehicle="buggy"><span class="vehicle-art buggy-art"></span><b>BUGGY</b><small>Balanced</small></button>
+        <button class="vehicle-option" data-vehicle="truck"><span class="vehicle-art truck-art"></span><b>TRUCK</b><small>Heavy hitter</small></button>
+        <button class="vehicle-option" data-vehicle="racer"><span class="vehicle-art racer-art"></span><b>RACER</b><small>Quick and light</small></button>
+      </div>
+      <p id="lobbyMessage" class="message">Waiting for another player to join...</p>
+      <button id="startBtn" class="button primary wide" disabled>START MATCH</button>
+      <button id="leaveBtn" class="text-button">Leave room</button>
+    </section>
+
+    <section id="game" class="panel game-panel hidden">
+      <div class="game-heading">
+        <div><p class="eyebrow" id="mapLabel">SUNSET DUNES</p><h2>ARENA <span>01</span></h2></div>
+        <div class="scoreboard"><div><small>PLAYER 1</small><b id="score1">0</b></div><i>:</i><div><small>PLAYER 2</small><b id="score2">0</b></div></div>
+      </div>
+      <div class="canvas-wrap"><canvas id="arena" width="900" height="500" aria-label="Vehicle combat arena"></canvas><div id="gameOverlay" class="game-overlay hidden"><strong id="overlayTitle">ROUND!</strong><span id="overlayText"></span></div></div>
+      <div class="controls-hint"><span><b>A / D</b> DRIVE <b>W</b> JUMP</span><span><b>← / →</b> DRIVE <b>↑</b> JUMP</span></div>
+      <p id="gameMessage" class="message">First player to 5 wins.</p>
+      <button id="backBtn" class="text-button">Back to room</button>
+    </section>
+
+    <footer><span>PIXEL CRASH ARENA</span><span>ORIGINAL GAME • BUILT FOR THE WEB</span></footer>
+  </main>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/game.js"></script>
+</body>
+</html>
