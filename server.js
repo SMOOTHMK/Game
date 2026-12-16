@@ -41,7 +41,7 @@ function vehicleStats(type) {
     pickup:  { width: 72, height: 34, accel: .35, jump: 9.6, weight: 1.2 },
     drill:   { width: 74, height: 35, accel: .32, jump: 9.3, weight: 1.35 },
     rocket:  { width: 68, height: 25, accel: .50, jump: 10.4, weight: .9 },
-    copter:  { width: 66, height: 30, accel: .39, jump: 15.0, weight: .9 }
+    copter:  { width: 66, height: 30, accel: .39, jump: 9.8, weight: .9 }
   };
   return all[type] || all.buggy;
 }
@@ -187,16 +187,24 @@ function updatePlayer(p, map) {
     p.vy = -stats.jump; p.onGround = false; p.jumpReady = false;
   }
   if (!p.input.jump) p.jumpReady = true;
+  const previousBottom = p.y + stats.height / 2;
   p.vy = Math.min(p.vy + .48, 11.5);
-  p.x += p.vx; p.y += p.vy;
-  p.angle += p.vx * .008;
-
-  // The side edges are open: a driver can escape the arena and lose.
+  p.x += p.vx; p.y += p.vy; p.angle += p.vx * .008;
+  p.onGround = false;
+  if (p.vy >= 0) {
+    for (const [left, right, top] of mapPlatforms(map)) {
+      const overlaps = p.x + stats.width / 2 > left && p.x - stats.width / 2 < right;
+      const crossedTop = previousBottom <= top && p.y + stats.height / 2 >= top;
+      if (overlaps && crossedTop) {
+        p.y = top - stats.height / 2; p.vy = 0; p.onGround = true; break;
+      }
+    }
+  }
   const gap = groundGap(map);
   const overGap = p.x > gap[0] - stats.width / 2 && p.x < gap[1] + stats.width / 2;
-  const onPlatform = mapPlatforms(map).some(([left,right,top]) =>\n    p.x + stats.width/2 > left && p.x - stats.width/2 < right &&\n    Math.abs((p.y + stats.height/2) - top) < 1.5);\n  if (!overGap && !onPlatform && p.y + stats.height / 2 >= ARENA.floor) {
+  if (!p.onGround && !overGap && p.y + stats.height / 2 >= ARENA.floor) {
     p.y = ARENA.floor - stats.height / 2; p.vy = 0; p.onGround = true; p.angle *= .82;
-  } else p.onGround = false;
+  }
 }
 function circleHitsVehicle(head, vehicle) {
   const s = vehicleStats(vehicle.vehicle);
