@@ -48,7 +48,7 @@ function vehicleStats(type) {
 function headPosition(p) {
   const s = vehicleStats(p.vehicle);
   const facing = p.slot === 1 ? 1 : -1;
-  return { x: p.x + facing * s.width * .18, y: p.y - s.height / 2 - 12, r: 9 };
+  return { x: p.x + facing * s.width * .42, y: p.y - s.height / 2 - 12, r: 9 };
 }
 function makePlayer(id, slot, name) {
   const vehicle = pickRandom(VEHICLES);
@@ -170,11 +170,7 @@ function updatePlayer(p) {
   p.x += p.vx; p.y += p.vy;
   p.angle += p.vx * .008;
 
-  const half = stats.width / 2;
-  if (p.x < half + ARENA.wall) { p.x = half + ARENA.wall; p.vx = Math.abs(p.vx) * .25; }
-  if (p.x > ARENA.width - half - ARENA.wall) {
-    p.x = ARENA.width - half - ARENA.wall; p.vx = -Math.abs(p.vx) * .25;
-  }
+  // The side edges are open: a driver can escape the arena and lose.
   if (p.y + stats.height / 2 >= ARENA.floor) {
     p.y = ARENA.floor - stats.height / 2; p.vy = 0; p.onGround = true; p.angle *= .82;
   } else p.onGround = false;
