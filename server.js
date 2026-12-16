@@ -142,7 +142,7 @@ io.on("connection", socket => {
 
   socket.on("startGame", () => {
     for (const room of rooms.values()) {
-      if (room.host === socket.id && Object.keys(room.players).length === 2 && room.status === "waiting") {
+      if (room.host === socket.id && Object.keys(room.players).length === 2 && (room.status === "waiting" || room.status === "finished")) {
         room.score = { 1: 0, 2: 0 };
         startRound(room);
         break;
