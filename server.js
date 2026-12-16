@@ -156,7 +156,14 @@ io.on("connection", socket => {
   });
 });
 
-function updatePlayer(p) {
+function groundGap(map) {
+  const gaps = {
+    sunset:[385,515], frost:[250,365], foundry:[520,665], jungle:[400,535],
+    volcano:[300,475], neon:[420,545], skytemple:[350,520], candy:[220,350]
+  };
+  return gaps[map] || [385,515];
+}
+function updatePlayer(p, map) {
   const stats = vehicleStats(p.vehicle);
   if (p.input.left) p.vx -= stats.accel;
   if (p.input.right) p.vx += stats.accel;
@@ -171,7 +178,9 @@ function updatePlayer(p) {
   p.angle += p.vx * .008;
 
   // The side edges are open: a driver can escape the arena and lose.
-  if (p.y + stats.height / 2 >= ARENA.floor) {
+  const gap = groundGap(map);
+  const overGap = p.x > gap[0] - stats.width / 2 && p.x < gap[1] + stats.width / 2;
+  if (!overGap && p.y + stats.height / 2 >= ARENA.floor) {
     p.y = ARENA.floor - stats.height / 2; p.vy = 0; p.onGround = true; p.angle *= .82;
   } else p.onGround = false;
 }
@@ -245,7 +254,7 @@ setInterval(() => {
       }
     }
     if (room.status !== "playing") continue;
-    Object.values(room.players).forEach(updatePlayer);
+    Object.values(room.players).forEach(p => updatePlayer(p, room.map));
     checkHeadHits(room);
     if (room.status === "playing") collideVehicles(room);
     sendGameState(room);
