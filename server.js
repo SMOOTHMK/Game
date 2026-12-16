@@ -60,7 +60,7 @@ function makePlayer(id, slot, name) {
   return p;
 }
 function publicRoom(room) {
-  return { code: room.code, status: room.status, map: room.map, score: room.score,
+  return { code: room.code, status: room.status, map: room.map, score: room.lives, lives: room.lives,
     players: Object.values(room.players).map(p => ({ slot: p.slot, name: p.name, vehicle: p.vehicle })) };
 }
 function emitRoom(room) { io.to(room.code).emit("roomUpdate", publicRoom(room)); }
@@ -87,12 +87,12 @@ function endRound(room, loser, reason) {
   const winner = loser === 1 ? 2 : 1;
   const p = Object.values(room.players).find(player => player.slot === loser);
   const head = p ? headPosition(p) : { x: 0, y: 0, r: 9 };
-  room.score[winner] += 1;
+  room.lives[loser] = Math.max(0, room.lives[loser] - 1);
   room.status = "roundOver";
-  room.roundEndsAt = Date.now() + 2200;
+  room.roundEndsAt = Date.now() + 1800;
   io.to(room.code).emit("roundResult", {
-    winner, loser, reason, score: room.score,
-    matchWinner, lives: room.lives,
+    winner, loser, reason, score: room.lives, lives: room.lives,
+    matchWinner: room.lives[loser] <= 0,
     head: { x: head.x, y: head.y, vx: p ? p.vx * .6 : 0, vy: -5.5, slot: loser }
   });
 }
@@ -125,6 +125,7 @@ io.on("connection", socket => {
       if (room.host === socket.id && Object.keys(room.players).length === 2 &&
           (room.status === "waiting" || room.status === "finished")) {
         room.score = { 1: 0, 2: 0 };
+        room.lives = { 1: 5, 2: 5 };
         pickNextMap(room);
         startRound(room);
         break;
@@ -147,6 +148,7 @@ io.on("connection", socket => {
       else {
         room.status = "waiting";
         room.score = { 1: 0, 2: 0 };
+        room.lives = { 1: 5, 2: 5 };
         room.host = Object.keys(room.players)[0];
         emitRoom(room);
         io.to(room.host).emit("notice", "Your opponent disconnected. Waiting for another player.");
@@ -250,12 +252,14 @@ function checkHeadHits(room) {
       return endRound(room, p.slot, "out");
   }
   const ah = headPosition(a), bh = headPosition(b);
+  if (circleHitsVehicle(ah, a)) return endRound(room, 1, "self");
+  if (circleHitsVehicle(bh, b)) return endRound(room, 2, "self");
   if (circleHitsVehicle(ah, b)) return endRound(room, 1, "head");
   if (circleHitsVehicle(bh, a)) return endRound(room, 2, "head");
 }
 function sendGameState(room) {
   io.to(room.code).emit("gameState", {
-    map: room.map, score: room.score,
+    map: room.map, score: room.lives, lives: room.lives,
     players: Object.values(room.players).map(p => {
       const h = headPosition(p);
       return { slot: p.slot, vehicle: p.vehicle, x: p.x, y: p.y, vx: p.vx, vy: p.vy,
@@ -266,10 +270,10 @@ function sendGameState(room) {
 setInterval(() => {
   for (const room of rooms.values()) {
     if (room.status === "roundOver" && room.roundEndsAt && Date.now() >= room.roundEndsAt) {
-      const winner = room.score[1] >= 5 ? 1 : room.score[2] >= 5 ? 2 : 0;
-      if (winner) {
+      if (room.lives[1] <= 0 || room.lives[2] <= 0) {
+        const winner = room.lives[1] <= 0 ? 2 : 1;
         room.status = "finished";
-        io.to(room.code).emit("matchOver", { winner, score: room.score });
+        io.to(room.code).emit("matchOver", { winner, lives: room.lives });
       } else {
         pickNextMap(room);
         startRound(room);
