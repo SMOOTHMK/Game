@@ -1,50 +1,53 @@
 # Pixel Crash Arena
 
-A small browser-based, pixel-art vehicle combat game. Two players connect from separate computers using a five-character room code.
+An original browser-based pixel vehicle-combat game for two players. Create a room, share its five-character code, and battle from separate computers.
 
-This is an original game prototype inspired by the broad idea of side-view vehicle arena battles. It does not use Drive Ahead! source code, maps, characters, vehicle art, or other proprietary assets.
+## New head-hit rules
 
-## Features
+- Every vehicle has a visible driver with an exposed head.
+- A round is lost when the driver's head is struck by the other vehicle.
+- Hitting the arena side wall or ceiling with your head also knocks you out.
+- Falling beyond the arena bounds causes an elimination.
+- The losing driver's head pops free as a short pixel-art knockout effect.
+- Vehicles are randomized independently for both players at the start of every round.
 
-- Create a private room and share its five-character code.
-- Join from another browser or computer over the internet.
-- Three original vehicle choices: Buggy, Truck, and Racer.
-- Three arena palettes: Sunset Dunes, Frost Yard, and The Foundry.
-- Server-driven movement and collision checks.
-- First player to five round wins takes the match.
-- Keyboard controls:
-  - Player 1: A / D to drive, W to jump.
-  - Player 2: Left / Right arrows to drive, Up arrow to jump.
+## Garage
+
+Twelve original vehicle types are currently in the random pool: Buggy, Monster Truck, Speed Racer, Tractor, Mini Tank, Rally Car, Go-Kart, Double Decker, Pickup, Drill Rig, Rocket Car, and Hover Copter. Each has different size and movement stats.
+
+## Arenas
+
+Eight visual arenas rotate randomly between rounds: Sunset Dunes, Frost Yard, The Foundry, Jungle Ruins, Volcano Pit, Neon City, Sky Temple, and Candy Canyon.
+
+## Controls
+
+- Player 1: A / D to drive, W to jump.
+- Player 2: Left / Right arrows to drive, Up arrow to jump.
+
+First player to five round wins takes the match.
 
 ## Run locally
 
 Requires Node.js 18 or newer.
 
-1. Clone or download this repository.
-2. Open a terminal in the project folder.
-3. Install dependencies:
+```bash
+git clone https://github.com/SMOOTHMK/Game.git
+cd Game
+npm install
+npm start
+```
 
-   `npm install`
+Open http://localhost:3000. To test locally, use two separate browser windows.
 
-4. Start the server:
+## Internet multiplayer deployment
 
-   `npm start`
+Deploy this repository as a Node.js web service on a host that supports persistent WebSocket connections.
 
-5. Open [http://localhost:3000](http://localhost:3000).
-
-To test two players on one computer, open the page in two separate browser windows.
-
-## Put it online
-
-Deploy this repository as a Node.js web service on a host that supports persistent WebSocket connections (for example, a Node-capable application host or your own VPS).
-
-- Build/install command: `npm install`
+- Install command: `npm install`
 - Start command: `npm start`
-- Set the service to use its assigned `PORT` environment variable.
-- Use the HTTPS address supplied by the host and share it with your friend.
+- The service listens on the host-provided `PORT` environment variable.
+- Share the public HTTPS URL with your opponent.
 
-Both players visit the same public URL. One creates a room; the other enters the room code.
+The GitHub repository stores the source code; it does not itself run the multiplayer server. This remains an evolving prototype with simple arcade physics and no account system, matchmaking, mobile touch controls, reconnect recovery, or production anti-cheat.
 
-## Current prototype limitations
-
-This is a playable foundation, not a finished commercial game. It currently has simple arcade physics and basic contact-based scoring. It does not yet include accounts, matchmaking, reconnect recovery, mobile touch controls, sound effects, anti-cheat hardening, or production load testing. Internet multiplayer requires deployment to a public Node.js host; the GitHub repository itself does not host the live game server.
+All vehicles, drivers, names, and arena artwork in this project are original placeholders. The project takes inspiration from the general vehicle-arena genre, not copied Drive Ahead! assets.
