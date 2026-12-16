@@ -14,7 +14,7 @@ const rooms = new Map();
 const MAPS = ["sunset", "frost", "foundry", "jungle", "volcano", "neon", "skytemple", "candy"];
 const VEHICLES = ["buggy", "monster", "racer", "tractor", "tank", "rally", "kart", "bus", "pickup", "drill", "rocket", "copter"];
 const TICK_RATE = 30;
-const ARENA = { width: 900, height: 500, floor: 430, ceiling: 150, wall: 10 };
+const ARENA = { width: 900, height: 500, floor: 430, ceiling: 265, wall: 10 };
 
 function pickRandom(list) { return list[Math.floor(Math.random() * list.length)]; }
 function pickNextMap(room) {
@@ -30,17 +30,17 @@ function makeCode() {
 }
 function vehicleStats(type) {
   const all = {
-    buggy:   { width: 58, height: 29, accel: .42, jump: 15.2, weight: 1.0 },
-    monster: { width: 78, height: 42, accel: .29, jump: 13.8, weight: 1.45 },
-    racer:   { width: 62, height: 24, accel: .53, jump: 14.8, weight: .85 },
-    tractor: { width: 70, height: 38, accel: .30, jump: 13.5, weight: 1.3 },
-    tank:    { width: 76, height: 36, accel: .27, jump: 12.8, weight: 1.6 },
-    rally:   { width: 66, height: 28, accel: .46, jump: 15.0, weight: 1.0 },
-    kart:    { width: 52, height: 23, accel: .56, jump: 15.4, weight: .75 },
-    bus:     { width: 82, height: 44, accel: .25, jump: 12.5, weight: 1.7 },
-    pickup:  { width: 72, height: 34, accel: .35, jump: 14.0, weight: 1.2 },
-    drill:   { width: 74, height: 35, accel: .32, jump: 13.4, weight: 1.35 },
-    rocket:  { width: 68, height: 25, accel: .50, jump: 15.6, weight: .9 },
+    buggy:   { width: 58, height: 29, accel: .42, jump: 10.2, weight: 1.0 },
+    monster: { width: 78, height: 42, accel: .29, jump: 9.5, weight: 1.45 },
+    racer:   { width: 62, height: 24, accel: .53, jump: 10.0, weight: .85 },
+    tractor: { width: 70, height: 38, accel: .30, jump: 9.4, weight: 1.3 },
+    tank:    { width: 76, height: 36, accel: .27, jump: 9.0, weight: 1.6 },
+    rally:   { width: 66, height: 28, accel: .46, jump: 10.0, weight: 1.0 },
+    kart:    { width: 52, height: 23, accel: .56, jump: 10.3, weight: .75 },
+    bus:     { width: 82, height: 44, accel: .25, jump: 8.8, weight: 1.7 },
+    pickup:  { width: 72, height: 34, accel: .35, jump: 9.6, weight: 1.2 },
+    drill:   { width: 74, height: 35, accel: .32, jump: 9.3, weight: 1.35 },
+    rocket:  { width: 68, height: 25, accel: .50, jump: 10.4, weight: .9 },
     copter:  { width: 66, height: 30, accel: .39, jump: 15.0, weight: .9 }
   };
   return all[type] || all.buggy;
@@ -162,6 +162,21 @@ function groundGap(map) {
   };
   return gaps[map] || [385,515];
 }
+
+function mapPlatforms(map) {
+  const layouts = {
+    sunset:[[235,345,335],[570,690,315]],
+    frost:[[150,285,330],[600,760,300]],
+    foundry:[[170,310,320],[535,700,345]],
+    jungle:[[260,390,325],[560,720,300]],
+    volcano:[[145,290,340],[610,770,315]],
+    neon:[[180,330,325],[570,735,305]],
+    skytemple:[[240,390,315],[565,735,330]],
+    candy:[[145,300,320],[590,755,315]]
+  };
+  return layouts[map] || layouts.sunset;
+}
+
 function updatePlayer(p, map) {
   const stats = vehicleStats(p.vehicle);
   if (p.input.left) p.vx -= stats.accel;
@@ -179,7 +194,7 @@ function updatePlayer(p, map) {
   // The side edges are open: a driver can escape the arena and lose.
   const gap = groundGap(map);
   const overGap = p.x > gap[0] - stats.width / 2 && p.x < gap[1] + stats.width / 2;
-  if (!overGap && p.y + stats.height / 2 >= ARENA.floor) {
+  const onPlatform = mapPlatforms(map).some(([left,right,top]) =>\n    p.x + stats.width/2 > left && p.x - stats.width/2 < right &&\n    Math.abs((p.y + stats.height/2) - top) < 1.5);\n  if (!overGap && !onPlatform && p.y + stats.height / 2 >= ARENA.floor) {
     p.y = ARENA.floor - stats.height / 2; p.vy = 0; p.onGround = true; p.angle *= .82;
   } else p.onGround = false;
 }
