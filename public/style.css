@@ -76,3 +76,9 @@ canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
 .controls-hint b{color:var(--cyan);margin-left:8px}
 footer{display:flex;justify-content:space-between;gap:10px;color:#66738d;font-size:10px;font-weight:700;letter-spacing:1.3px;padding:22px 2px}
 @media(max-width:560px){.shell{width:min(100% - 18px,980px);padding-top:15px}.connection{font-size:9px}.howto{flex-direction:column}.players{gap:7px}.player-card{padding:12px 8px}.player-card strong{font-size:14px}.vehicle-picker{gap:5px}.vehicle-option{padding:9px 3px}.controls-hint{font-size:9px}.controls-hint b{margin-left:3px}footer{font-size:8px}}
+
+.random-ride-panel{display:flex;align-items:center;gap:14px;background:#0d1425;border:1px solid var(--line);padding:16px}
+.random-ride-icon{width:42px;height:42px;display:grid;place-items:center;background:#263653;color:var(--orange);font:20px 'Press Start 2P';border:1px solid #435474}
+.random-ride-panel div{display:grid;gap:5px}
+.random-ride-panel b{font-size:13px;letter-spacing:1px;color:var(--orange)}
+.random-ride-panel small{font-size:13px;color:var(--muted)}
