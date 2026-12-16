@@ -11,165 +11,141 @@ app.use(express.static("public"));
 app.get("/health", (_req, res) => res.json({ ok: true, game: "Pixel Crash Arena" }));
 
 const rooms = new Map();
-const MAPS = ["sunset", "frost", "foundry"];
-const VEHICLES = ["buggy", "truck", "racer"];
+const MAPS = ["sunset", "frost", "foundry", "jungle", "volcano", "neon", "skytemple", "candy"];
+const VEHICLES = ["buggy", "monster", "racer", "tractor", "tank", "rally", "kart", "bus", "pickup", "drill", "rocket", "copter"];
 const TICK_RATE = 30;
-const GROUND_Y = 430;
+const ARENA = { width: 900, height: 500, floor: 430, ceiling: 16, wall: 10 };
 
+function pickRandom(list) { return list[Math.floor(Math.random() * list.length)]; }
+function pickNextMap(room) {
+  const choices = MAPS.filter(map => map !== room.map);
+  room.map = pickRandom(choices);
+}
 function makeCode() {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let code = "";
-  do {
-    code = Array.from({ length: 5 }, () => alphabet[Math.floor(Math.random() * alphabet.length)]).join("");
-  } while (rooms.has(code));
+  do { code = Array.from({ length: 5 }, () => alphabet[Math.floor(Math.random() * alphabet.length)]).join(""); }
+  while (rooms.has(code));
   return code;
 }
-
-function makePlayer(id, slot) {
-  return {
-    id,
-    slot,
-    name: slot === 1 ? "PLAYER 1" : "PLAYER 2",
-    vehicle: slot === 1 ? "buggy" : "truck",
-    x: slot === 1 ? 170 : 730,
-    y: GROUND_Y - 35,
-    vx: 0,
-    vy: 0,
-    angle: slot === 1 ? 0 : Math.PI,
-    onGround: true,
-    input: { left: false, right: false, jump: false },
-    jumpReady: true
+function vehicleStats(type) {
+  const all = {
+    buggy:   { width: 58, height: 29, accel: .42, jump: 10.0, weight: 1.0 },
+    monster: { width: 78, height: 42, accel: .29, jump: 9.2, weight: 1.45 },
+    racer:   { width: 62, height: 24, accel: .53, jump: 9.4, weight: .85 },
+    tractor: { width: 70, height: 38, accel: .30, jump: 9.0, weight: 1.3 },
+    tank:    { width: 76, height: 36, accel: .27, jump: 8.6, weight: 1.6 },
+    rally:   { width: 66, height: 28, accel: .46, jump: 10.6, weight: 1.0 },
+    kart:    { width: 52, height: 23, accel: .56, jump: 9.8, weight: .75 },
+    bus:     { width: 82, height: 44, accel: .25, jump: 8.4, weight: 1.7 },
+    pickup:  { width: 72, height: 34, accel: .35, jump: 9.7, weight: 1.2 },
+    drill:   { width: 74, height: 35, accel: .32, jump: 9.1, weight: 1.35 },
+    rocket:  { width: 68, height: 25, accel: .50, jump: 11.0, weight: .9 },
+    copter:  { width: 66, height: 30, accel: .39, jump: 10.5, weight: .9 }
   };
+  return all[type] || all.buggy;
 }
-
+function headPosition(p) {
+  const s = vehicleStats(p.vehicle);
+  const facing = p.slot === 1 ? 1 : -1;
+  return { x: p.x + facing * s.width * .18, y: p.y - s.height / 2 - 12, r: 9 };
+}
+function makePlayer(id, slot, name) {
+  const vehicle = pickRandom(VEHICLES);
+  const p = {
+    id, slot, name: name || (slot === 1 ? "PLAYER 1" : "PLAYER 2"),
+    vehicle, x: slot === 1 ? 160 : 740, y: ARENA.floor - vehicleStats(vehicle).height / 2,
+    vx: 0, vy: 0, angle: slot === 1 ? 0 : Math.PI, onGround: true,
+    input: { left: false, right: false, jump: false }, jumpReady: true
+  };
+  return p;
+}
 function publicRoom(room) {
-  return {
-    code: room.code,
-    status: room.status,
-    map: room.map,
-    score: room.score,
-    players: Object.values(room.players).map(p => ({
-      slot: p.slot,
-      name: p.name,
-      vehicle: p.vehicle
-    }))
-  };
+  return { code: room.code, status: room.status, map: room.map, score: room.score,
+    players: Object.values(room.players).map(p => ({ slot: p.slot, name: p.name, vehicle: p.vehicle })) };
 }
-
-function emitRoom(room) {
-  io.to(room.code).emit("roomUpdate", publicRoom(room));
-}
-
+function emitRoom(room) { io.to(room.code).emit("roomUpdate", publicRoom(room)); }
 function resetRound(room) {
-  const players = Object.values(room.players);
-  players.forEach(p => {
-    p.x = p.slot === 1 ? 170 : 730;
-    p.y = GROUND_Y - 35;
-    p.vx = 0;
-    p.vy = 0;
-    p.angle = p.slot === 1 ? 0 : Math.PI;
-    p.onGround = true;
-    p.input = { left: false, right: false, jump: false };
-    p.jumpReady = true;
-  });
+  for (const p of Object.values(room.players)) {
+    p.vehicle = pickRandom(VEHICLES);
+    const stats = vehicleStats(p.vehicle);
+    p.x = p.slot === 1 ? 160 : 740;
+    p.y = ARENA.floor - stats.height / 2;
+    p.vx = 0; p.vy = 0; p.angle = p.slot === 1 ? 0 : Math.PI;
+    p.onGround = true; p.input = { left: false, right: false, jump: false }; p.jumpReady = true;
+  }
   room.roundEndsAt = 0;
 }
-
 function startRound(room) {
   room.status = "playing";
   room.roundEndsAt = 0;
   resetRound(room);
   emitRoom(room);
+  io.to(room.code).emit("roundStart", { map: room.map, vehicles: Object.values(room.players).map(p => ({ slot: p.slot, vehicle: p.vehicle })) });
 }
-
-function endRound(room, winnerSlot) {
+function endRound(room, loser, reason) {
   if (room.status !== "playing") return;
-  room.score[winnerSlot] += 1;
+  const winner = loser === 1 ? 2 : 1;
+  const p = Object.values(room.players).find(player => player.slot === loser);
+  const head = p ? headPosition(p) : { x: 0, y: 0, r: 9 };
+  room.score[winner] += 1;
   room.status = "roundOver";
-  room.roundEndsAt = Date.now() + 1800;
+  room.roundEndsAt = Date.now() + 2200;
   io.to(room.code).emit("roundResult", {
-    winner: winnerSlot,
-    score: room.score,
-    matchWinner: room.score[winnerSlot] >= 5
+    winner, loser, reason, score: room.score,
+    matchWinner: room.score[winner] >= 5,
+    head: { x: head.x, y: head.y, vx: p ? p.vx * .6 : 0, vy: -5.5 }
   });
+}
+function joinRoom(socket, room, slot, name, reply) {
+  const p = makePlayer(socket.id, slot, name);
+  room.players[socket.id] = p;
+  socket.join(room.code);
+  reply({ ok: true, code: room.code, slot });
+  emitRoom(room);
 }
 
 io.on("connection", socket => {
   socket.on("createRoom", ({ name } = {}, reply = () => {}) => {
     const code = makeCode();
-    const room = {
-      code,
-      host: socket.id,
-      players: {},
-      status: "waiting",
-      map: MAPS[0],
-      mapIndex: 0,
-      score: { 1: 0, 2: 0 },
-      roundEndsAt: 0
-    };
-    room.players[socket.id] = makePlayer(socket.id, 1);
+    const room = { code, host: socket.id, players: {}, status: "waiting", map: pickRandom(MAPS),
+      score: { 1: 0, 2: 0 }, roundEndsAt: 0 };
     rooms.set(code, room);
-    socket.join(code);
-    reply({ ok: true, code, slot: 1 });
-    emitRoom(room);
+    joinRoom(socket, room, 1, String(name || "PLAYER").trim().slice(0, 14), reply);
   });
-
   socket.on("joinRoom", ({ code, name } = {}, reply = () => {}) => {
     const normalized = String(code || "").trim().toUpperCase();
     const room = rooms.get(normalized);
     if (!room) return reply({ ok: false, error: "Room not found. Check the code." });
-    if (room.status !== "waiting") return reply({ ok: false, error: "That match has already started." });
+    if (room.status !== "waiting") return reply({ ok: false, error: "That room is not waiting for players." });
     if (Object.keys(room.players).length >= 2) return reply({ ok: false, error: "That room is full." });
-
-    const player = makePlayer(socket.id, 2);
-    if (name && String(name).trim()) player.name = String(name).trim().slice(0, 14);
-    room.players[socket.id] = player;
-    socket.join(normalized);
-    reply({ ok: true, code: normalized, slot: 2 });
-    emitRoom(room);
+    joinRoom(socket, room, 2, String(name || "PLAYER").trim().slice(0, 14), reply);
   });
-
-  socket.on("setVehicle", vehicle => {
-    for (const room of rooms.values()) {
-      const player = room.players[socket.id];
-      if (player && room.status === "waiting" && VEHICLES.includes(vehicle)) {
-        player.vehicle = vehicle;
-        emitRoom(room);
-        break;
-      }
-    }
-  });
-
   socket.on("startGame", () => {
     for (const room of rooms.values()) {
-      if (room.host === socket.id && Object.keys(room.players).length === 2 && (room.status === "waiting" || room.status === "finished")) {
+      if (room.host === socket.id && Object.keys(room.players).length === 2 &&
+          (room.status === "waiting" || room.status === "finished")) {
         room.score = { 1: 0, 2: 0 };
+        pickNextMap(room);
         startRound(room);
         break;
       }
     }
   });
-
   socket.on("input", controls => {
     for (const room of rooms.values()) {
-      const player = room.players[socket.id];
-      if (!player || room.status !== "playing") continue;
-      player.input = {
-        left: !!controls.left,
-        right: !!controls.right,
-        jump: !!controls.jump
-      };
+      const p = room.players[socket.id];
+      if (!p || room.status !== "playing") continue;
+      p.input = { left: !!controls.left, right: !!controls.right, jump: !!controls.jump };
       break;
     }
   });
-
   socket.on("disconnect", () => {
     for (const [code, room] of rooms.entries()) {
       if (!room.players[socket.id]) continue;
       delete room.players[socket.id];
-      if (Object.keys(room.players).length === 0) {
-        rooms.delete(code);
-      } else {
+      if (!Object.keys(room.players).length) rooms.delete(code);
+      else {
         room.status = "waiting";
         room.score = { 1: 0, 2: 0 };
         room.host = Object.keys(room.players)[0];
@@ -180,68 +156,62 @@ io.on("connection", socket => {
   });
 });
 
-function vehicleStats(type) {
-  if (type === "truck") return { width: 68, height: 34, accel: 0.34, jump: 10.4 };
-  if (type === "racer") return { width: 58, height: 25, accel: 0.48, jump: 9.6 };
-  return { width: 58, height: 29, accel: 0.42, jump: 10 };
-}
-
 function updatePlayer(p) {
   const stats = vehicleStats(p.vehicle);
   if (p.input.left) p.vx -= stats.accel;
   if (p.input.right) p.vx += stats.accel;
-  p.vx *= p.onGround ? 0.91 : 0.985;
-  p.vx = Math.max(-6.5, Math.min(6.5, p.vx));
-
+  p.vx *= p.onGround ? .91 : .985;
+  p.vx = Math.max(-7.2, Math.min(7.2, p.vx));
   if (p.input.jump && p.jumpReady && p.onGround) {
-    p.vy = -stats.jump;
-    p.onGround = false;
-    p.jumpReady = false;
+    p.vy = -stats.jump; p.onGround = false; p.jumpReady = false;
   }
   if (!p.input.jump) p.jumpReady = true;
-
-  p.vy += 0.48;
-  p.vy = Math.min(p.vy, 11);
-  p.x += p.vx;
-  p.y += p.vy;
-  p.angle += p.vx * 0.008;
+  p.vy = Math.min(p.vy + .48, 11.5);
+  p.x += p.vx; p.y += p.vy;
+  p.angle += p.vx * .008;
 
   const half = stats.width / 2;
-  if (p.x < half + 8) { p.x = half + 8; p.vx *= -0.25; }
-  if (p.x > 900 - half - 8) { p.x = 900 - half - 8; p.vx *= -0.25; }
-  if (p.y + stats.height / 2 >= GROUND_Y) {
-    p.y = GROUND_Y - stats.height / 2;
-    p.vy = 0;
-    p.onGround = true;
-    p.angle *= 0.82;
-  } else {
-    p.onGround = false;
+  if (p.x < half + ARENA.wall) { p.x = half + ARENA.wall; p.vx = Math.abs(p.vx) * .25; }
+  if (p.x > ARENA.width - half - ARENA.wall) {
+    p.x = ARENA.width - half - ARENA.wall; p.vx = -Math.abs(p.vx) * .25;
   }
+  if (p.y + stats.height / 2 >= ARENA.floor) {
+    p.y = ARENA.floor - stats.height / 2; p.vy = 0; p.onGround = true; p.angle *= .82;
+  } else p.onGround = false;
 }
-
-function checkHit(room) {
+function circleHitsVehicle(head, vehicle) {
+  const s = vehicleStats(vehicle.vehicle);
+  const nearestX = Math.max(vehicle.x - s.width / 2, Math.min(head.x, vehicle.x + s.width / 2));
+  const nearestY = Math.max(vehicle.y - s.height / 2, Math.min(head.y, vehicle.y + s.height / 2));
+  const dx = head.x - nearestX, dy = head.y - nearestY;
+  return dx * dx + dy * dy <= head.r * head.r;
+}
+function checkHeadHits(room) {
   const players = Object.values(room.players);
   if (players.length !== 2) return;
   const [a, b] = players;
-  const sa = vehicleStats(a.vehicle);
-  const sb = vehicleStats(b.vehicle);
-  const dx = Math.abs(a.x - b.x);
-  const dy = Math.abs(a.y - b.y);
-  if (dx < (sa.width + sb.width) * 0.42 && dy < (sa.height + sb.height) * 0.42) {
-    const aIsAbove = a.y < b.y - 7;
-    const bIsAbove = b.y < a.y - 7;
-    const aFast = Math.abs(a.vx) + Math.abs(a.vy) > 3.2;
-    const bFast = Math.abs(b.vx) + Math.abs(b.vy) > 3.2;
-    if (aIsAbove && (aFast || a.vy > 1.5)) return endRound(room, 1);
-    if (bIsAbove && (bFast || b.vy > 1.5)) return endRound(room, 2);
-    if (dx > 0) {
-      const push = Math.max(1, 3.8 - dx * 0.03);
-      a.vx -= Math.sign(a.x - b.x) * push * 0.5;
-      b.vx += Math.sign(a.x - b.x) * push * 0.5;
-    }
+  for (const p of players) {
+    const head = headPosition(p);
+    if (head.y - head.r <= ARENA.ceiling) return endRound(room, p.slot, "ceiling");
+    if (head.x - head.r <= ARENA.wall || head.x + head.r >= ARENA.width - ARENA.wall)
+      return endRound(room, p.slot, "wall");
+    if (p.x < -35 || p.x > ARENA.width + 35 || p.y < -45 || p.y > ARENA.height + 45)
+      return endRound(room, p.slot, "out");
   }
+  const ah = headPosition(a), bh = headPosition(b);
+  if (circleHitsVehicle(ah, b)) return endRound(room, 1, "head");
+  if (circleHitsVehicle(bh, a)) return endRound(room, 2, "head");
 }
-
+function sendGameState(room) {
+  io.to(room.code).emit("gameState", {
+    map: room.map, score: room.score,
+    players: Object.values(room.players).map(p => {
+      const h = headPosition(p);
+      return { slot: p.slot, vehicle: p.vehicle, x: p.x, y: p.y, vx: p.vx, vy: p.vy,
+        angle: p.angle, headX: h.x, headY: h.y };
+    })
+  });
+}
 setInterval(() => {
   for (const room of rooms.values()) {
     if (room.status === "roundOver" && room.roundEndsAt && Date.now() >= room.roundEndsAt) {
@@ -250,25 +220,15 @@ setInterval(() => {
         room.status = "finished";
         io.to(room.code).emit("matchOver", { winner, score: room.score });
       } else {
-        room.mapIndex = (room.mapIndex + 1) % MAPS.length;
-        room.map = MAPS[room.mapIndex];
+        pickNextMap(room);
         startRound(room);
       }
     }
     if (room.status !== "playing") continue;
     Object.values(room.players).forEach(updatePlayer);
-    checkHit(room);
-    io.to(room.code).emit("gameState", {
-      map: room.map,
-      score: room.score,
-      players: Object.values(room.players).map(p => ({
-        slot: p.slot, vehicle: p.vehicle, x: p.x, y: p.y,
-        vx: p.vx, vy: p.vy, angle: p.angle
-      }))
-    });
+    sendGameState(room);
+    checkHeadHits(room);
   }
 }, 1000 / TICK_RATE);
 
-server.listen(PORT, () => {
-  console.log("Pixel Crash Arena running on port " + PORT);
-});
+server.listen(PORT, () => console.log("Pixel Crash Arena running on port " + PORT));
