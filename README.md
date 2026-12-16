@@ -7,7 +7,8 @@ An original browser-based pixel vehicle-combat game for two players. Create a ro
 - Every vehicle has a visible driver with an exposed head.
 - A round is lost when the driver's head is struck by the other vehicle.
 - Hitting the arena side wall or ceiling with your head also knocks you out.
-- Falling beyond the arena bounds causes an elimination.
+- Falling through the changing floor gaps or beyond the arena bounds causes an elimination.
+- The overhead beam is a dangerous ceiling; jumping too high can knock out your driver.
 - The losing driver's head pops free as a short pixel-art knockout effect.
 - Vehicles are randomized independently for both players at the start of every round.
 
