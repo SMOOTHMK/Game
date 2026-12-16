@@ -14,7 +14,7 @@ const rooms = new Map();
 const MAPS = ["sunset", "frost", "foundry", "jungle", "volcano", "neon", "skytemple", "candy"];
 const VEHICLES = ["buggy", "monster", "racer", "tractor", "tank", "rally", "kart", "bus", "pickup", "drill", "rocket", "copter"];
 const TICK_RATE = 30;
-const ARENA = { width: 900, height: 500, floor: 430, ceiling: 16, wall: 10 };
+const ARENA = { width: 900, height: 500, floor: 430, ceiling: 150, wall: 10 };
 
 function pickRandom(list) { return list[Math.floor(Math.random() * list.length)]; }
 function pickNextMap(room) {
@@ -30,18 +30,18 @@ function makeCode() {
 }
 function vehicleStats(type) {
   const all = {
-    buggy:   { width: 58, height: 29, accel: .42, jump: 10.0, weight: 1.0 },
-    monster: { width: 78, height: 42, accel: .29, jump: 9.2, weight: 1.45 },
-    racer:   { width: 62, height: 24, accel: .53, jump: 9.4, weight: .85 },
-    tractor: { width: 70, height: 38, accel: .30, jump: 9.0, weight: 1.3 },
-    tank:    { width: 76, height: 36, accel: .27, jump: 8.6, weight: 1.6 },
-    rally:   { width: 66, height: 28, accel: .46, jump: 10.6, weight: 1.0 },
-    kart:    { width: 52, height: 23, accel: .56, jump: 9.8, weight: .75 },
-    bus:     { width: 82, height: 44, accel: .25, jump: 8.4, weight: 1.7 },
-    pickup:  { width: 72, height: 34, accel: .35, jump: 9.7, weight: 1.2 },
-    drill:   { width: 74, height: 35, accel: .32, jump: 9.1, weight: 1.35 },
-    rocket:  { width: 68, height: 25, accel: .50, jump: 11.0, weight: .9 },
-    copter:  { width: 66, height: 30, accel: .39, jump: 10.5, weight: .9 }
+    buggy:   { width: 58, height: 29, accel: .42, jump: 15.2, weight: 1.0 },
+    monster: { width: 78, height: 42, accel: .29, jump: 13.8, weight: 1.45 },
+    racer:   { width: 62, height: 24, accel: .53, jump: 14.8, weight: .85 },
+    tractor: { width: 70, height: 38, accel: .30, jump: 13.5, weight: 1.3 },
+    tank:    { width: 76, height: 36, accel: .27, jump: 12.8, weight: 1.6 },
+    rally:   { width: 66, height: 28, accel: .46, jump: 15.0, weight: 1.0 },
+    kart:    { width: 52, height: 23, accel: .56, jump: 15.4, weight: .75 },
+    bus:     { width: 82, height: 44, accel: .25, jump: 12.5, weight: 1.7 },
+    pickup:  { width: 72, height: 34, accel: .35, jump: 14.0, weight: 1.2 },
+    drill:   { width: 74, height: 35, accel: .32, jump: 13.4, weight: 1.35 },
+    rocket:  { width: 68, height: 25, accel: .50, jump: 15.6, weight: .9 },
+    copter:  { width: 66, height: 30, accel: .39, jump: 15.0, weight: .9 }
   };
   return all[type] || all.buggy;
 }
@@ -94,7 +94,7 @@ function endRound(room, loser, reason) {
   io.to(room.code).emit("roundResult", {
     winner, loser, reason, score: room.score,
     matchWinner: room.score[winner] >= 5,
-    head: { x: head.x, y: head.y, vx: p ? p.vx * .6 : 0, vy: -5.5 }
+    head: { x: head.x, y: head.y, vx: p ? p.vx * .6 : 0, vy: -5.5, slot: loser }
   });
 }
 function joinRoom(socket, room, slot, name, reply) {
@@ -186,6 +186,30 @@ function circleHitsVehicle(head, vehicle) {
   const dx = head.x - nearestX, dy = head.y - nearestY;
   return dx * dx + dy * dy <= head.r * head.r;
 }
+function collideVehicles(room) {
+  const players = Object.values(room.players);
+  if (players.length !== 2) return;
+  const [a, b] = players;
+  const sa = vehicleStats(a.vehicle), sb = vehicleStats(b.vehicle);
+  const overlapX = (sa.width + sb.width) / 2 - Math.abs(a.x - b.x);
+  const overlapY = (sa.height + sb.height) / 2 - Math.abs(a.y - b.y);
+  if (overlapX <= 0 || overlapY <= 0) return;
+  const direction = a.x <= b.x ? -1 : 1;
+  const totalMass = sa.weight + sb.weight;
+  const separation = Math.min(overlapX / 2 + 1, 8);
+  a.x += direction * separation * (sb.weight / totalMass);
+  b.x -= direction * separation * (sa.weight / totalMass);
+  const impact = Math.max(1.8, Math.abs(a.vx - b.vx) * .55);
+  if (a.x < b.x) {
+    a.vx -= impact * (sb.weight / totalMass);
+    b.vx += impact * (sa.weight / totalMass);
+  } else {
+    a.vx += impact * (sb.weight / totalMass);
+    b.vx -= impact * (sa.weight / totalMass);
+  }
+  a.vx = Math.max(-8, Math.min(8, a.vx));
+  b.vx = Math.max(-8, Math.min(8, b.vx));
+}
 function checkHeadHits(room) {
   const players = Object.values(room.players);
   if (players.length !== 2) return;
@@ -226,8 +250,9 @@ setInterval(() => {
     }
     if (room.status !== "playing") continue;
     Object.values(room.players).forEach(updatePlayer);
-    sendGameState(room);
     checkHeadHits(room);
+    if (room.status === "playing") collideVehicles(room);
+    sendGameState(room);
   }
 }, 1000 / TICK_RATE);
 
