@@ -182,39 +182,104 @@ function vehicleShape(type) {
 function drawVehicle(p) {
   const s=vehicleShape(p.vehicle), w=s.w, h=s.h;
   const trim=p.slot===1?"#ff9b45":"#63e6df";
-  ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.angle||0);
-  pixelRect(-w/2+3,-h/2+4,w-6,h-7,"#172033");
-  pixelRect(-w/2,-h/2,w,h-7,s.c);
-  pixelRect(-w/2+10,-h/2-5,w-23,7,"#26364e");
-  pixelRect(-w/2+16,-h/2-4,10,5,"#a8e8ed");
-  pixelRect(w/2-11,-h/2-4,7,5,"#a8e8ed");
-  if(p.vehicle==="monster"||p.vehicle==="tank"||p.vehicle==="tractor"||p.vehicle==="bus"){
-    pixelRect(-w/2+4,h/2-12,18,15,"#111827");pixelRect(w/2-22,h/2-12,18,15,"#111827");
-    pixelRect(-w/2+8,h/2-8,8,8,"#aebbd0");pixelRect(w/2-18,h/2-8,8,8,"#aebbd0");
-  } else {
-    pixelRect(-w/2+3,h/2-8,14,12,"#111827");pixelRect(w/2-17,h/2-8,14,12,"#111827");
-    pixelRect(-w/2+7,h/2-5,6,6,"#aebbd0");pixelRect(w/2-13,h/2-5,6,6,"#aebbd0");
-  }
-  if(p.vehicle==="rocket"){pixelRect(-w/2-10,-3,10,7,"#ffbd5b");pixelRect(-w/2-17,-1,7,3,"#fff0a8");}
-  if(p.vehicle==="copter"){pixelRect(-5,-h/2-9,10,3,"#26364e");pixelRect(-24,-h/2-13,48,3,"#26364e");}
-  if(p.vehicle==="drill"){pixelRect(w/2-1,-3,15,7,"#d4d6df");pixelRect(w/2+12,-1,8,3,"#70798d");}
-  pixelRect(p.slot===1?-w/2:w/2-5,-h/2-10,5,5,trim);
-  ctx.restore();
-  // Driver's head is deliberately exposed above the roof: this is the vulnerable hitbox.
-  if(headPop && headPop.slot===p.slot) return;
+  const dark="#20283b", glass="#8edce7";
   const facing=p.slot===1?1:-1;
-  const hx=p.x+facing*w*.42, hy=p.y-h/2-12;
-  ctx.fillStyle="#342b3b";ctx.fillRect(Math.round(hx-9),Math.round(hy-9),18,18);
-  ctx.fillStyle=p.slot===1?"#ffd4a3":"#f4c6a0";ctx.fillRect(Math.round(hx-7),Math.round(hy-7),14,14);
-  ctx.fillStyle="#342b3b";ctx.fillRect(Math.round(hx+(facing>0?1:-5)),Math.round(hy-3),4,3);
-  ctx.fillStyle=trim;ctx.fillRect(Math.round(hx-8),Math.round(hy-10),16,4);
-  ctx.fillStyle="#fff";ctx.font="bold 13px Rajdhani";ctx.textAlign="center";ctx.fillText("P"+p.slot,p.x,p.y-h/2-25);
+  ctx.save();
+  ctx.translate(p.x,p.y);
+  ctx.rotate(p.angle||0);
+
+  // Chunky, original arcade-combat vehicle silhouettes.
+  if(p.vehicle==="bus"){
+    pixelRect(-w/2,-h/2+1,w,h-5,"#4b9fca");
+    pixelRect(-w/2+5,-h/2+5,w-10,12,"#263c5b");
+    for(let i=0;i<4;i++) pixelRect(-w/2+9+i*16,-h/2+7,10,8,glass);
+    pixelRect(w/2-13,-h/2+20,8,10,"#f3d77b");
+  } else if(p.vehicle==="monster" || p.vehicle==="tank"){
+    pixelRect(-w/2+2,-h/2+8,w-4,h-14,s.c);
+    pixelRect(-w/2+10,-h/2+2,w-20,9,p.vehicle==="tank"?"#a6b39c":"#a8d77c");
+    pixelRect(-w/2+15,-h/2-3,w-30,7,dark);
+    if(p.vehicle==="tank"){pixelRect(w/2-4,-h/2+4,18,5,"#a6b39c");pixelRect(w/2+11,-h/2+1,8,3,"#d5ddc9");}
+  } else if(p.vehicle==="tractor"){
+    pixelRect(-w/2+5,-h/2+12,w-10,h-18,"#63a85c");
+    pixelRect(-w/2+20,-h/2+1,25,17,"#a7d77a");
+    pixelRect(w/2-17,-h/2+5,12,10,"#d7e7a2");
+  } else if(p.vehicle==="pickup"){
+    pixelRect(-w/2+2,-h/2+11,w-4,h-18,s.c);
+    pixelRect(-w/2+8,-h/2+2,29,13,"#d7a16b");
+    pixelRect(w/2-24,-h/2+4,20,8,"#8a624b");
+    pixelRect(w/2-24,-h/2+13,20,4,"#754e43");
+  } else if(p.vehicle==="drill"){
+    pixelRect(-w/2+1,-h/2+8,w-15,h-14,"#9795ad");
+    pixelRect(-w/2+12,-h/2+1,30,9,"#c2bfd0");
+    pixelRect(w/2-3,-5,17,10,"#d4d6df");
+    pixelRect(w/2+12,-2,10,4,"#71798d");
+  } else if(p.vehicle==="rocket"){
+    pixelRect(-w/2+3,-h/2+7,w-6,h-12,"#e96e69");
+    pixelRect(-w/2+17,-h/2+1,w-31,8,"#ffb17b");
+    pixelRect(-w/2-8,-3,12,8,"#ffbd5b");
+  } else if(p.vehicle==="copter"){
+    pixelRect(-w/2+4,-h/2+8,w-8,h-14,"#62bdb7");
+    pixelRect(-5,-h/2+1,10,5,"#e4f2dc");
+    pixelRect(-25,-h/2-7,50,3,dark);
+    pixelRect(w/2-1,0,10,4,dark);
+    pixelRect(w/2+7,-5,4,14,dark);
+  } else if(p.vehicle==="racer" || p.vehicle==="rally" || p.vehicle==="kart"){
+    pixelRect(-w/2+1,-h/2+9,w-2,h-15,s.c);
+    pixelRect(-w/2+12,-h/2+2,w-24,9,"#26364e");
+    pixelRect(-w/2+19,-h/2+3,12,6,glass);
+    pixelRect(w/2-12,-h/2+3,7,5,"#fff0a8");
+    pixelRect(-w/2-3,h/2-9,8,6,trim);
+  } else {
+    pixelRect(-w/2+2,-h/2+8,w-4,h-14,s.c);
+    pixelRect(-w/2+11,-h/2+1,w-22,9,"#26364e");
+    pixelRect(-w/2+18,-h/2+2,13,6,glass);
+    pixelRect(w/2-13,-h/2+2,7,5,"#fff0a8");
+  }
+
+  // Bumpers, chassis and wheels give every ride a chunky toy-like profile.
+  pixelRect(-w/2-3,h/2-8,w+6,5,dark);
+  const wheelY=h/2-7;
+  const wheelR=(p.vehicle==="monster"||p.vehicle==="tank"||p.vehicle==="tractor")?15:11;
+  for(const wx of [-w/2+wheelR,w/2-wheelR]){
+    pixelRect(wx-wheelR/2,wheelY-wheelR/2,wheelR,wheelR,"#101827");
+    pixelRect(wx-wheelR/4,wheelY-wheelR/4,wheelR/2,wheelR/2,"#aebbd0");
+    pixelRect(wx-2,wheelY-2,4,4,"#59677e");
+  }
+  pixelRect(-w/2+4,-h/2+Math.max(7,h*.38),7,4,trim);
+  pixelRect(w/2-11,-h/2+Math.max(7,h*.38),7,4,"#fff0a8");
+
+  // Driver is seated in the cockpit: torso stays inside, helmet is exposed.
+  const headX=facing*4;
+  const headY=-h/2-10;
+  pixelRect(headX-7,headY+5,14,10,p.slot===1?"#e98a45":"#3aaeb2");
+  pixelRect(headX-9,headY+9,18,4,dark);
+  if(!(headPop && headPop.slot===p.slot)){
+    // neck and face
+    pixelRect(headX-3,headY+1,6,5,"#d99a73");
+    pixelRect(headX-7,headY-7,14,13,p.slot===1?"#f0bd91":"#dca17e");
+    // full pixel helmet with visor and chin guard
+    pixelRect(headX-9,headY-9,18,7,trim);
+    pixelRect(headX-8,headY-12,16,4,p.slot===1?"#ffbf62":"#7cf0e6");
+    pixelRect(headX+facing*2,headY-4,6,4,"#26364e");
+    pixelRect(headX-6,headY+4,12,3,trim);
+    pixelRect(headX-11,headY-5,3,7,dark);
+  }
+  ctx.restore();
+
+  if(!(headPop && headPop.slot===p.slot)){
+    ctx.fillStyle="#ffffff";
+    ctx.font="bold 13px Rajdhani";
+    ctx.textAlign="center";
+    ctx.fillText("P"+p.slot,p.x,p.y-h/2-27);
+  }
 }
 function drawDetachedHead(x,y) {
-  ctx.fillStyle="#342b3b";ctx.fillRect(Math.round(x-9),Math.round(y-9),18,18);
-  ctx.fillStyle=headPop && headPop.slot===2?"#f4c6a0":"#ffd4a3";
-  ctx.fillRect(Math.round(x-7),Math.round(y-7),14,14);
-  ctx.fillStyle="#342b3b";ctx.fillRect(Math.round(x-4),Math.round(y-3),3,3);ctx.fillRect(Math.round(x+2),Math.round(y-3),3,3);
+  const trim=headPop && headPop.slot===2?"#63e6df":"#ff9b45";
+  pixelRect(x-10,y-7,20,8,trim);
+  pixelRect(x-8,y-11,16,5,headPop && headPop.slot===2?"#7cf0e6":"#ffbf62");
+  pixelRect(x-7,y-3,14,12,headPop && headPop.slot===2?"#dca17e":"#f0bd91");
+  pixelRect(x-5,y+7,10,4,trim);
+  pixelRect(x+1,y-1,5,3,"#26364e");
 }
 function drawGame(state) {
   drawBackground(state.map);
