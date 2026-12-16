@@ -8,6 +8,7 @@ ctx.imageSmoothingEnabled = false;
 let mySlot = 0, roomCode = "", isHost = false, gameState = null;
 let keys = { left: false, right: false, jump: false };
 let lastInput = "", overlayTimer = null, headPop = null, animationFrame = null;
+let gyroEnabled = false, gyroSteer = 0, gyroSmooth = 0;
 const VEHICLE_NAMES = {
   buggy:"BUGGY", monster:"MONSTER TRUCK", racer:"SPEED RACER", tractor:"TRACTOR",
   tank:"MINI TANK", rally:"RALLY CAR", kart:"GO-KART", bus:"DOUBLE DECKER",
@@ -88,27 +89,30 @@ socket.on("roundStart", data => {
 socket.on("gameState", state => {
   gameState = state;
   if ($("game").classList.contains("hidden")) showScreen("game");
-  $("score1").textContent = state.score[1];
-  $("score2").textContent = state.score[2];
+  const lives = state.lives || state.score;
+  $("score1").textContent = lives[1];
+  $("score2").textContent = lives[2];
   $("mapLabel").textContent = MAP_NAMES[state.map] || "ARENA";
   drawGame(state);
 });
 socket.on("roundResult", result => {
-  $("score1").textContent = result.score[1];
-  $("score2").textContent = result.score[2];
+  const lives = result.lives || result.score;
+  $("score1").textContent = lives[1];
+  $("score2").textContent = lives[2];
   const reasonText = {
-    head:"HEAD HIT!",
+    self:"YOUR OWN VEHICLE HIT YOUR HEAD!",
+    head:"OPPONENT HIT YOUR HEAD!",
     wall:"HEAD HIT THE WALL!",
     ceiling:"HEAD HIT THE CEILING!",
     out:"FELL OUT OF THE ARENA!"
   }[result.reason] || "KNOCKED OUT!";
   setMessage("gameMessage", "PLAYER " + result.loser + " — " + reasonText);
   headPop = { x:result.head.x, y:result.head.y, vx:result.head.vx, vy:result.head.vy, slot:result.head.slot, started:performance.now() };
-  showOverlay("PLAYER " + result.winner + " WINS!", reasonText);
+  showOverlay("PLAYER " + result.winner + " TAKES A LIFE!", reasonText + " • " + lives[1] + " : " + lives[2] + " LIVES LEFT");
   animateHeadPop();
 });
 socket.on("matchOver", result => {
-  showOverlay("PLAYER " + result.winner + " WINS THE MATCH!", "First to five • Host can start a rematch");
+  showOverlay("PLAYER " + result.winner + " WINS THE MATCH!", "All 5 opponent lives lost • Host can start a rematch");
   $("gameMessage").textContent = "Match complete!";
 });
 function showOverlay(title, subtitle) {
@@ -119,8 +123,13 @@ function showOverlay(title, subtitle) {
   overlayTimer = setTimeout(() => $("gameOverlay").classList.add("hidden"), 2100);
 }
 function sendInput() {
-  const next = JSON.stringify(keys);
-  if (next !== lastInput) { lastInput = next; socket.emit("input", keys); }
+  const combined = { ...keys };
+  if (gyroEnabled && Math.abs(gyroSteer) > 0.12) {
+    combined.left = gyroSteer < 0;
+    combined.right = gyroSteer > 0;
+  }
+  const next = JSON.stringify(combined);
+  if (next !== lastInput) { lastInput = next; socket.emit("input", combined); }
 }
 window.addEventListener("keydown", event => {
   const key = event.key.toLowerCase();
@@ -138,6 +147,48 @@ window.addEventListener("keyup", event => {
   sendInput();
 });
 window.addEventListener("blur", () => { keys = {left:false,right:false,jump:false}; sendInput(); });
+
+function setTouchControl(id, key) {
+  const el=$(id);
+  if(!el) return;
+  const down=e=>{e.preventDefault();keys[key]=true;sendInput();};
+  const up=e=>{e.preventDefault();keys[key]=false;sendInput();};
+  el.addEventListener("pointerdown",down);
+  ["pointerup","pointercancel","pointerleave"].forEach(name=>el.addEventListener(name,up));
+}
+setTouchControl("touchLeft","left");
+setTouchControl("touchRight","right");
+setTouchControl("touchJump","jump");
+
+function handleDeviceTilt(event) {
+  if(!gyroEnabled || !Number.isFinite(event.gamma)) return;
+  const raw=Math.max(-1,Math.min(1,event.gamma/28));
+  const deadzone=.13;
+  const target=Math.abs(raw)<deadzone?0:Math.sign(raw)*(Math.abs(raw)-deadzone)/(1-deadzone);
+  gyroSmooth += (target-gyroSmooth)*.22;
+  gyroSteer=gyroSmooth;
+  sendInput();
+}
+async function enableGyro() {
+  if(!("DeviceOrientationEvent" in window)){
+    $("controlStatus").textContent="This device/browser does not provide motion sensors.";
+    return;
+  }
+  try {
+    if(typeof DeviceOrientationEvent.requestPermission==="function"){
+      const permission=await DeviceOrientationEvent.requestPermission();
+      if(permission!=="granted") throw new Error("Motion permission was not granted.");
+    }
+    window.addEventListener("deviceorientation",handleDeviceTilt,{passive:true});
+    gyroEnabled=true;
+    $("tiltBtn").textContent="GYRO TILT ON";
+    $("controlStatus").textContent="Tilt phone left/right to steer • Hold level to coast • Keyboard/touch still works";
+  } catch(error) {
+    $("controlStatus").textContent=error.message||"Could not enable motion sensors. Use HTTPS and allow motion access.";
+  }
+}
+$("tiltBtn")?.addEventListener("click",enableGyro);
+
 
 function pixelRect(x,y,w,h,color) { ctx.fillStyle=color; ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h)); }
 function drawBackground(map) {
@@ -310,7 +361,7 @@ function drawDetachedHead(x,y) {
 function drawGame(state) {
   drawBackground(state.map);
   state.players.forEach(drawVehicle);
-  ctx.fillStyle="#ffffffaa";ctx.font="bold 12px Rajdhani";ctx.textAlign="left";ctx.fillText("FIRST TO 5 • HEAD HIT = OUT",14,24);
+  ctx.fillStyle="#ffffffaa";ctx.font="bold 12px Rajdhani";ctx.textAlign="left";ctx.fillText("5 LIVES EACH • HEAD HIT = OUT",14,24);
   if(headPop) drawDetachedHead(headPop.x,headPop.y);
 }
 function animateHeadPop() {
