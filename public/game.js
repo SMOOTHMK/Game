@@ -12,7 +12,7 @@ let gyroEnabled = false, gyroSteer = 0, gyroSmooth = 0;
 const VEHICLE_NAMES = {
   buggy:"BUGGY", monster:"MONSTER TRUCK", racer:"SPEED RACER", tractor:"TRACTOR",
   tank:"MINI TANK", rally:"RALLY CAR", kart:"GO-KART", bus:"DOUBLE DECKER",
-  pickup:"PICKUP", drill:"DRILL RIG", rocket:"ROCKET CAR", copter:"HOVER COPTER"
+  pickup:"PICKUP", drill:"DRILL RIG", rocket:"ROCKET CAR", bike:"HOVER COPTER"
 };
 const MAP_NAMES = {
   sunset:"SUNSET DUNES", frost:"FROST YARD", foundry:"THE FOUNDRY", jungle:"JUNGLE RUINS",
@@ -314,7 +314,7 @@ function vehicleShape(type) {
     buggy:{w:58,h:29,c:"#ff9b45"},monster:{w:78,h:42,c:"#8cbb68"},racer:{w:62,h:24,c:"#f1d05e"},
     tractor:{w:70,h:38,c:"#70b96c"},tank:{w:76,h:36,c:"#829b8a"},rally:{w:66,h:28,c:"#e77b59"},
     kart:{w:52,h:23,c:"#d97ac2"},bus:{w:82,h:44,c:"#6bb9d7"},pickup:{w:72,h:34,c:"#c58b59"},
-    drill:{w:74,h:35,c:"#a7a0b9"},rocket:{w:68,h:25,c:"#ef786f"},copter:{w:66,h:30,c:"#73d0c5"}
+    drill:{w:74,h:35,c:"#a7a0b9"},rocket:{w:68,h:25,c:"#ef786f"},bike:{w:62,h:25,c:"#e45b55"}
   };
   return shapes[type]||shapes.buggy;
 }
@@ -328,7 +328,18 @@ function drawVehicle(p) {
   ctx.rotate(p.angle||0);
 
   // Chunky, original arcade-combat vehicle silhouettes.
-  if(p.vehicle==="bus"){
+  if(p.vehicle==="bike"){
+    // Compact motorcycle silhouette with two separated wheels and exposed rider.
+    pixelRect(-w/2+7,-3,34,7,s.c);
+    pixelRect(-w/2+20,-h/2+3,15,8,"#26364e");
+    pixelRect(-w/2+25,-h/2+4,8,5,glass);
+    pixelRect(w/2-13,-h/2+1,10,4,"#fff0a8");
+    pixelRect(-w/2+4,h/2-8,12,5,dark);
+    pixelRect(w/2-14,h/2-8,12,5,dark);
+    pixelRect(-w/2+7,h/2-6,5,3,"#aebbd0");
+    pixelRect(w/2-11,h/2-6,5,3,"#aebbd0");
+    pixelRect(-2,-h/2-1,16,4,trim);
+  } else if(p.vehicle==="bus"){
     pixelRect(-w/2,-h/2+1,w,h-5,"#4b9fca");
     pixelRect(-w/2+5,-h/2+5,w-10,12,"#263c5b");
     for(let i=0;i<4;i++) pixelRect(-w/2+9+i*16,-h/2+7,10,8,glass);
@@ -356,7 +367,7 @@ function drawVehicle(p) {
     pixelRect(-w/2+3,-h/2+7,w-6,h-12,"#e96e69");
     pixelRect(-w/2+17,-h/2+1,w-31,8,"#ffb17b");
     pixelRect(-w/2-8,-3,12,8,"#ffbd5b");
-  } else if(p.vehicle==="copter"){
+  } else if(p.vehicle==="bike"){
     pixelRect(-w/2+4,-h/2+8,w-8,h-14,"#62bdb7");
     pixelRect(-5,-h/2+1,10,5,"#e4f2dc");
     pixelRect(-25,-h/2-7,50,3,dark);
