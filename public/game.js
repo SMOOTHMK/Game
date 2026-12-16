@@ -12,7 +12,7 @@ let gyroEnabled = false, gyroSteer = 0, gyroSmooth = 0;
 const VEHICLE_NAMES = {
   buggy:"BUGGY", monster:"MONSTER TRUCK", racer:"SPEED RACER", tractor:"TRACTOR",
   tank:"MINI TANK", rally:"RALLY CAR", kart:"GO-KART", bus:"DOUBLE DECKER",
-  pickup:"PICKUP", drill:"DRILL RIG", rocket:"ROCKET CAR", bike:"HOVER COPTER"
+  pickup:"PICKUP", drill:"DRILL RIG", rocket:"ROCKET CAR", bike:"MOTORBIKE"
 };
 const MAP_NAMES = {
   sunset:"SUNSET DUNES", frost:"FROST YARD", foundry:"THE FOUNDRY", jungle:"JUNGLE RUINS",
@@ -367,12 +367,6 @@ function drawVehicle(p) {
     pixelRect(-w/2+3,-h/2+7,w-6,h-12,"#e96e69");
     pixelRect(-w/2+17,-h/2+1,w-31,8,"#ffb17b");
     pixelRect(-w/2-8,-3,12,8,"#ffbd5b");
-  } else if(p.vehicle==="bike"){
-    pixelRect(-w/2+4,-h/2+8,w-8,h-14,"#62bdb7");
-    pixelRect(-5,-h/2+1,10,5,"#e4f2dc");
-    pixelRect(-25,-h/2-7,50,3,dark);
-    pixelRect(w/2-1,0,10,4,dark);
-    pixelRect(w/2+7,-5,4,14,dark);
   } else if(p.vehicle==="racer" || p.vehicle==="rally" || p.vehicle==="kart"){
     pixelRect(-w/2+1,-h/2+9,w-2,h-15,s.c);
     pixelRect(-w/2+12,-h/2+2,w-24,9,"#26364e");
