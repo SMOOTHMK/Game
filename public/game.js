@@ -308,6 +308,41 @@ function drawBackground(map) {
   pixelRect(0,265,900,4,"#151c2d");
   pixelRect(0,270,900,3,trim);
   for(let x=15;x<900;x+=42) pixelRect(x,276,15,3,"#ffffff33");
+
+  // Bright, rounded raceway rails like the reference arenas.
+  ctx.save();
+  ctx.lineCap="round";
+  ctx.lineJoin="round";
+  if(map==="sunset" || map==="frost" || map==="neon" || map==="skytemple"){
+    ctx.beginPath();
+    ctx.moveTo(115,420);
+    ctx.bezierCurveTo(42,390,42,120,155,90);
+    ctx.lineTo(745,90);
+    ctx.bezierCurveTo(858,120,858,390,785,420);
+    ctx.strokeStyle="#171b2a";ctx.lineWidth=24;ctx.stroke();
+    ctx.strokeStyle=trim;ctx.lineWidth=9;ctx.stroke();
+    ctx.strokeStyle="#fff0c6";ctx.lineWidth=3;ctx.stroke();
+    ctx.beginPath();ctx.moveTo(115,420);ctx.quadraticCurveTo(450,470,785,420);
+    ctx.strokeStyle="#fff0c6";ctx.lineWidth=5;ctx.stroke();
+  } else {
+    // Winding stunt-course curves for the more technical arenas.
+    ctx.beginPath();
+    if(map==="volcano"){
+      ctx.moveTo(100,405);ctx.bezierCurveTo(15,380,55,90,210,85);
+      ctx.bezierCurveTo(315,80,300,230,410,245);
+      ctx.bezierCurveTo(525,265,555,360,690,345);
+      ctx.bezierCurveTo(805,330,860,235,820,155);
+    } else {
+      ctx.moveTo(100,405);ctx.bezierCurveTo(30,360,55,110,205,90);
+      ctx.bezierCurveTo(320,70,285,215,420,235);
+      ctx.bezierCurveTo(545,255,570,340,710,325);
+      ctx.bezierCurveTo(820,310,855,225,805,145);
+    }
+    ctx.strokeStyle="#171b2a";ctx.lineWidth=27;ctx.stroke();
+    ctx.strokeStyle=trim;ctx.lineWidth=13;ctx.stroke();
+    ctx.strokeStyle=glow;ctx.lineWidth=4;ctx.stroke();
+  }
+  ctx.restore();
 }
 function vehicleShape(type) {
   const shapes = {
