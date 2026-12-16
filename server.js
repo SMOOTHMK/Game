@@ -41,7 +41,7 @@ function vehicleStats(type) {
     pickup:  { width: 72, height: 34, accel: .35, jump: 9.6, weight: 1.2 },
     drill:   { width: 74, height: 35, accel: .32, jump: 9.3, weight: 1.35 },
     rocket:  { width: 68, height: 25, accel: .50, jump: 10.4, weight: .9 },
-    bike:  { width: 66, height: 30, accel: .39, jump: 9.8, weight: .9 }
+    bike:    { width: 62, height: 25, accel: .46, jump: 10.0, weight: .85 }
   };
   return all[type] || all.buggy;
 }
