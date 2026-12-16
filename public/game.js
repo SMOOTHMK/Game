@@ -193,60 +193,121 @@ $("tiltBtn")?.addEventListener("click",enableGyro);
 
 function pixelRect(x,y,w,h,color) { ctx.fillStyle=color; ctx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h)); }
 function drawBackground(map) {
-  const themes={
-    sunset:["#e98c68","#ad594f","#694052","#382c45","#ffd078","#ffad55"],
-    frost:["#9bd7e9","#648eae","#355a80","#1d3555","#e2ffff","#8deaff"],
-    foundry:["#4b4c65","#34394f","#242b40","#171f31","#ff9a42","#ff6b3d"],
-    jungle:["#83b978","#4c7a53","#294c3d","#1c332d","#e2d27a","#a5e66d"],
-    volcano:["#613b4b","#8c3e42","#4a2938","#211e2d","#ff7844","#ff4d32"],
-    neon:["#202958","#303d78","#1c2851","#11182f","#73f5e7","#e66cff"],
-    skytemple:["#a4d5f0","#8498c4","#52648f","#303e62","#fff0b0","#fff0b0"],
-    candy:["#f4a8d0","#bd72a9","#79518f","#49365f","#fff1aa","#ff78c5"]
+  const themes = {
+    sunset:["#281d32","#6c3e4d","#a65d59","#e9c49a","#ffbd55","#f27b43"],
+    frost:["#14283e","#315575","#527d9b","#c8f3f2","#e7ffff","#72d9ef"],
+    foundry:["#1b202e","#343b4e","#55546a","#8b929f","#ffb34e","#f26a3d"],
+    jungle:["#172c27","#294b3a","#456b45","#9b9a64","#b5d879","#e0c16b"],
+    volcano:["#241a2b","#46283a","#743b45","#a95b4c","#ff9b48","#ff5438"],
+    neon:["#11192f","#202d52","#34436c","#7185a5","#67f5e8","#d76cff"],
+    skytemple:["#26344f","#53698b","#8297b8","#d8d7bd","#fff0b2","#a9e2f6"],
+    candy:["#3d2850","#68436f","#9b5e91","#f2b6d3","#fff0ad","#ff7ebd"]
   };
-  const [sky,far,near,ground,trim,glow]=themes[map]||themes.sunset;
+  const [sky,far,stands,stone,trim,glow] = themes[map] || themes.sunset;
   pixelRect(0,0,900,500,sky);
-  // Distinct landmark silhouettes for every arena.
-  if(map==="sunset"){
-    for(let x=0;x<900;x+=135){pixelRect(x,245,90,185,far);pixelRect(x+18,220,54,25,far);}
-    pixelRect(710,70,64,64,trim);
-    for(let x=35;x<900;x+=170){pixelRect(x,180,12,250,near);pixelRect(x-18,180,48,8,glow);}
-  }else if(map==="frost"){
-    for(let x=0;x<900;x+=115){pixelRect(x+25,180,22,250,"#d8f5f5");pixelRect(x,220,70,210,far);pixelRect(x+8,205,54,15,"#d8f5f5");}
-  }else if(map==="foundry"){
-    for(let x=30;x<900;x+=145){pixelRect(x,160,22,270,near);pixelRect(x-18,160,58,12,trim);pixelRect(x+26,190,42,8,glow);}
-    for(let x=90;x<900;x+=260){pixelRect(x,90,8,100,near);pixelRect(x-20,88,48,8,trim);}
-  }else if(map==="jungle"){
-    for(let x=15;x<900;x+=118){pixelRect(x+35,140,16,290,near);pixelRect(x,140,85,18,far);pixelRect(x+12,122,62,18,"#72a95b");pixelRect(x+25,105,38,17,"#9ac56c");}
-    for(let x=80;x<900;x+=260){pixelRect(x,285,12,145,"#8b7850");pixelRect(x-12,285,36,9,"#c3a76c");}
-  }else if(map==="volcano"){
-    for(let x=0;x<900;x+=130){pixelRect(x,230,90,200,near);pixelRect(x+18,190,54,40,far);pixelRect(x+32,170,25,20,glow);}
-    pixelRect(0,400,900,30,"#e64d32");
-  }else if(map==="neon"){
-    for(let x=25;x<900;x+=125){const h=110+(x%4)*22;pixelRect(x,430-h,76,h,near);pixelRect(x+8,438-h,60,6,glow);for(let y=450-h;y<420;y+=28)pixelRect(x+12,y,10,8,trim);}
-    pixelRect(0,125,900,5,glow);
-  }else if(map==="skytemple"){
-    for(let x=25;x<900;x+=155){pixelRect(x+18,175,42,255,near);pixelRect(x,175,78,13,trim);pixelRect(x+8,188,62,9,far);}
-    pixelRect(0,100,900,6,"#ffffff77");
-  }else{
-    for(let x=20;x<900;x+=145){pixelRect(x+20,205,42,225,"#fff0a8");pixelRect(x,205,82,16,far);pixelRect(x+8,221,66,9,near);}
-    pixelRect(70,90,72,72,"#ffe8a1");
+
+  // Stadium bowl and packed pixel crowd, inspired by the arena screenshots.
+  const crowdY = map === "volcano" ? 170 : 155;
+  pixelRect(0,crowdY,900,275,far);
+  for(let row=0;row<5;row++){
+    for(let x=8+(row%2)*13;x<900;x+=25){
+      const colors=[stands,stone,trim,far,"#d9b7a0"];
+      pixelRect(x,crowdY+row*27+(x%3)*2,5,7,colors[(Math.floor(x/25)+row*3)%colors.length]);
+      pixelRect(x+7,crowdY+row*27+5,3,4,colors[(Math.floor(x/13)+row)%colors.length]);
+    }
   }
-  pixelRect(0,285,900,145,far);
-  for(let x=0;x<900;x+=102){pixelRect(x,310,54,120,near);pixelRect(x+12,290,30,20,near);}
-  const gaps={sunset:[385,515],frost:[250,365],foundry:[520,665],jungle:[400,535],volcano:[300,475],neon:[420,545],skytemple:[350,520],candy:[220,350]};
-  const gap=gaps[map]||[385,515];
-  pixelRect(0,430,gap[0],70,ground);pixelRect(gap[1],430,900-gap[1],70,ground);
-  pixelRect(gap[0],430,gap[1]-gap[0],70,map==="volcano"?"#f05a36":"#101729");
-  pixelRect(0,430,gap[0],8,trim);pixelRect(gap[1],430,900-gap[1],8,trim);
-  const platforms={sunset:[[235,345,335],[570,690,315]],frost:[[150,285,330],[600,760,300]],foundry:[[170,310,320],[535,700,345]],jungle:[[260,390,325],[560,720,300]],volcano:[[145,290,340],[610,770,315]],neon:[[180,330,325],[570,735,305]],skytemple:[[240,390,315],[565,735,330]],candy:[[145,300,320],[590,755,315]]};
+  // Stadium fascia, floodlights and central scoreboard.
+  pixelRect(0,115,900,12,"#171a2a");
+  pixelRect(0,128,900,5,trim);
+  for(let x=32;x<900;x+=112){
+    pixelRect(x,82,5,48,"#20283a");
+    pixelRect(x-13,77,31,7,"#d6d9df");
+    pixelRect(x-10,79,25,3,"#fff4c9");
+  }
+  pixelRect(365,38,170,83,"#171b2b");
+  pixelRect(374,46,152,66,"#38445a");
+  pixelRect(382,54,136,50,far);
+  for(let x=388;x<515;x+=12) pixelRect(x,96,6,3,trim);
+
+  // Outer arena frame: oval stadium rails, with theme-specific stonework.
+  ctx.save();
+  ctx.lineWidth=18;
+  ctx.strokeStyle=stone;
+  ctx.beginPath();
+  ctx.ellipse(450,300,420,205,0,Math.PI,Math.PI*2);
+  ctx.stroke();
+  ctx.lineWidth=5;
+  ctx.strokeStyle=trim;
+  ctx.beginPath();
+  ctx.ellipse(450,300,420,205,0,Math.PI,Math.PI*2);
+  ctx.stroke();
+  ctx.restore();
+  pixelRect(0,300,12,130,stone); pixelRect(888,300,12,130,stone);
+  pixelRect(0,294,16,7,trim); pixelRect(884,294,16,7,trim);
+
+  // Floor, pit and map-specific glowing danger zone.
+  const gaps = {sunset:[385,515],frost:[250,365],foundry:[520,665],jungle:[400,535],
+    volcano:[300,475],neon:[420,545],skytemple:[350,520],candy:[220,350]};
+  const gap = gaps[map] || gaps.sunset;
+  pixelRect(0,430,gap[0],70,stone);
+  pixelRect(gap[1],430,900-gap[1],70,stone);
+  pixelRect(0,430,gap[0],9,trim); pixelRect(gap[1],430,900-gap[1],9,trim);
+  pixelRect(gap[0],430,gap[1]-gap[0],70,map==="frost"?"#9eefff":map==="volcano"?"#f05a36":"#101729");
+  if(map==="volcano" || map==="foundry"){
+    for(let x=gap[0]+8;x<gap[1]-4;x+=18){
+      pixelRect(x,437,9,5,glow); pixelRect(x+5,449,7,4,trim);
+    }
+  }
+  if(map==="neon") for(let x=gap[0]+8;x<gap[1]-4;x+=18) pixelRect(x,438,8,4,glow);
+
+  // Platforms match the server collision layout; bevelled edges make them
+  // read like the chunky curved arena tracks in the reference images.
+  const platforms = {
+    sunset:[[235,345,335],[570,690,315]], frost:[[150,285,330],[600,760,300]],
+    foundry:[[170,310,320],[535,700,345]], jungle:[[260,390,325],[560,720,300]],
+    volcano:[[145,290,340],[610,770,315]], neon:[[180,330,325],[570,735,305]],
+    skytemple:[[240,390,315],[565,735,330]], candy:[[145,300,320],[590,755,315]]
+  };
   for(const [left,right,top] of (platforms[map]||platforms.sunset)){
-    pixelRect(left,top,right-left,13,trim);pixelRect(left+8,top+13,right-left-16,8,near);
-    pixelRect(left+15,top+21,8,18,glow);pixelRect(right-23,top+21,8,18,glow);
+    ctx.fillStyle="#101729";
+    ctx.beginPath();ctx.moveTo(left-12,top+17);ctx.lineTo(left+8,top+4);
+    ctx.lineTo(right-8,top+4);ctx.lineTo(right+12,top+17);
+    ctx.lineTo(right+8,top+30);ctx.lineTo(left-8,top+30);ctx.closePath();ctx.fill();
+    pixelRect(left,top,right-left,12,trim);
+    pixelRect(left+7,top+12,right-left-14,9,stands);
+    pixelRect(left+14,top+3,right-left-28,4,glow);
+    for(let x=left+18;x<right-12;x+=28) pixelRect(x,top+20,8,5,stone);
   }
-  pixelRect(0,265,900,5,"#1a2238");pixelRect(0,270,900,3,trim);
-  for(let x=12;x<900;x+=44)pixelRect(x,276,18,3,"#ffffff22");
-  if(map==="volcano")for(let x=gap[0]+12;x<gap[1]-8;x+=28)pixelRect(x,414,12,8,"#ffb34d");
-  if(map==="neon")for(let x=gap[0]+10;x<gap[1]-8;x+=24)pixelRect(x,410,10,5,glow);
+
+  // Theme props around the track, kept outside the driving surface.
+  if(map==="jungle" || map==="candy" || map==="skytemple"){
+    for(const x of [80,790]){
+      pixelRect(x,350,9,65,stone);
+      pixelRect(x-16,345,42,8,trim);
+      pixelRect(x-10,332,30,13,glow);
+    }
+  } else if(map==="foundry" || map==="volcano"){
+    for(const x of [80,805]){
+      pixelRect(x,330,12,95,"#252b3a");
+      pixelRect(x-9,318,30,12,glow);
+      pixelRect(x+4,290,5,28,trim);
+    }
+  } else if(map==="neon"){
+    for(const x of [70,820]){
+      pixelRect(x,310,8,115,glow);
+      pixelRect(x-12,320,32,6,trim);
+    }
+  } else {
+    for(const x of [75,810]){
+      pixelRect(x,350,14,75,stands);
+      pixelRect(x-12,340,38,9,trim);
+      pixelRect(x-4,330,22,10,glow);
+    }
+  }
+  // Low arena boundary line and repeated bolts.
+  pixelRect(0,265,900,4,"#151c2d");
+  pixelRect(0,270,900,3,trim);
+  for(let x=15;x<900;x+=42) pixelRect(x,276,15,3,"#ffffff33");
 }
 function vehicleShape(type) {
   const shapes = {
