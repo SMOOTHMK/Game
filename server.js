@@ -92,7 +92,7 @@ function endRound(room, loser, reason) {
   room.roundEndsAt = Date.now() + 2200;
   io.to(room.code).emit("roundResult", {
     winner, loser, reason, score: room.score,
-    matchWinner: room.score[winner] >= 5,
+    matchWinner, lives: room.lives,
     head: { x: head.x, y: head.y, vx: p ? p.vx * .6 : 0, vy: -5.5, slot: loser }
   });
 }
@@ -108,7 +108,7 @@ io.on("connection", socket => {
   socket.on("createRoom", ({ name } = {}, reply = () => {}) => {
     const code = makeCode();
     const room = { code, host: socket.id, players: {}, status: "waiting", map: pickRandom(MAPS),
-      score: { 1: 0, 2: 0 }, roundEndsAt: 0 };
+      score: { 1: 0, 2: 0 }, lives: { 1: 5, 2: 5 }, roundEndsAt: 0 };
     rooms.set(code, room);
     joinRoom(socket, room, 1, String(name || "PLAYER").trim().slice(0, 14), reply);
   });
@@ -234,8 +234,8 @@ function collideVehicles(room) {
     a.vx += impact * (sb.weight / totalMass);
     b.vx -= impact * (sa.weight / totalMass);
   }
-  a.vx = Math.max(-8, Math.min(8, a.vx));
-  b.vx = Math.max(-8, Math.min(8, b.vx));
+  a.vx = Math.max(-6.5, Math.min(6.5, a.vx));
+  b.vx = Math.max(-6.5, Math.min(6.5, b.vx));
 }
 function checkHeadHits(room) {
   const players = Object.values(room.players);
