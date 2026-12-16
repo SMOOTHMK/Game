@@ -47,8 +47,7 @@ function vehicleStats(type) {
 }
 function headPosition(p) {
   const s = vehicleStats(p.vehicle);
-  const facing = p.slot === 1 ? 1 : -1;
-  return { x: p.x + facing * s.width * .42, y: p.y - s.height / 2 - 12, r: 9 };
+  return { x: p.x + 4, y: p.y - s.height / 2 - 10, r: 9 };
 }
 function makePlayer(id, slot, name) {
   const vehicle = pickRandom(VEHICLES);
