@@ -61,11 +61,20 @@
     <section id="game" class="panel game-panel hidden">
       <div class="game-heading">
         <div><p class="eyebrow" id="mapLabel">SUNSET DUNES</p><h2>ARENA <span>01</span></h2></div>
-        <div class="scoreboard"><div><small>PLAYER 1</small><b id="score1">0</b></div><i>:</i><div><small>PLAYER 2</small><b id="score2">0</b></div></div>
+        <div class="scoreboard"><div><small>PLAYER 1 LIVES</small><b id="score1">5</b></div><i>:</i><div><small>PLAYER 2 LIVES</small><b id="score2">5</b></div></div>
       </div>
       <div class="canvas-wrap"><canvas id="arena" width="900" height="500" aria-label="Vehicle combat arena"></canvas><div id="gameOverlay" class="game-overlay hidden"><strong id="overlayTitle">ROUND!</strong><span id="overlayText"></span></div></div>
       <div class="controls-hint"><span><b>A / D</b> DRIVE <b>W</b> JUMP</span><span><b>← / →</b> DRIVE <b>↑</b> JUMP</span></div>
-      <p id="gameMessage" class="message">First player to 5 wins.</p>
+      <div class="mobile-controls">
+        <button id="tiltBtn" class="button secondary">ENABLE GYRO TILT</button>
+        <div class="touch-pad">
+          <button id="touchLeft" class="button secondary" aria-label="Drive left">◀</button>
+          <button id="touchJump" class="button primary">JUMP</button>
+          <button id="touchRight" class="button secondary" aria-label="Drive right">▶</button>
+        </div>
+        <small id="controlStatus">Keyboard controls ready • Tilt is optional on supported phones</small>
+      </div>
+      <p id="gameMessage" class="message">Each player has 5 lives. Last driver standing wins.</p>
       <button id="backBtn" class="text-button">Back to room</button>
     </section>
 
