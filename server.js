@@ -47,14 +47,21 @@ function vehicleStats(type) {
 }
 function headPosition(p) {
   const s = vehicleStats(p.vehicle);
-  return { x: p.x + 4, y: p.y - s.height / 2 - 10, r: 9 };
+  // The helmet follows the vehicle's rotation instead of staying upright.
+  const localX = 4, localY = -s.height / 2 - 10;
+  const angle = p.angle || 0;
+  return {
+    x: p.x + localX * Math.cos(angle) - localY * Math.sin(angle),
+    y: p.y + localX * Math.sin(angle) + localY * Math.cos(angle),
+    r: 9
+  };
 }
 function makePlayer(id, slot, name) {
   const vehicle = pickRandom(VEHICLES);
   const p = {
     id, slot, name: name || (slot === 1 ? "PLAYER 1" : "PLAYER 2"),
     vehicle, x: slot === 1 ? 160 : 740, y: ARENA.floor - vehicleStats(vehicle).height / 2,
-    vx: 0, vy: 0, angle: slot === 1 ? 0 : Math.PI, onGround: true,
+    vx: 0, vy: 0, angle: slot === 1 ? 0 : Math.PI, angularVelocity: 0, onGround: true,
     input: { left: false, right: false, jump: false }, jumpReady: true
   };
   return p;
@@ -70,7 +77,7 @@ function resetRound(room) {
     const stats = vehicleStats(p.vehicle);
     p.x = p.slot === 1 ? 160 : 740;
     p.y = ARENA.floor - stats.height / 2;
-    p.vx = 0; p.vy = 0; p.angle = p.slot === 1 ? 0 : Math.PI;
+    p.vx = 0; p.vy = 0; p.angle = p.slot === 1 ? 0 : Math.PI; p.angularVelocity = 0;
     p.onGround = true; p.input = { left: false, right: false, jump: false }; p.jumpReady = true;
   }
   room.roundEndsAt = 0;
@@ -181,31 +188,59 @@ function mapPlatforms(map) {
 
 function updatePlayer(p, map) {
   const stats = vehicleStats(p.vehicle);
-  if (p.input.left) p.vx -= stats.accel;
-  if (p.input.right) p.vx += stats.accel;
-  p.vx *= p.onGround ? .91 : .985;
-  p.vx = Math.max(-7.2, Math.min(7.2, p.vx));
+  const steer = (p.input.right ? 1 : 0) - (p.input.left ? 1 : 0);
+
+  // On the ground, A/D drives. In the air, horizontal momentum is preserved
+  // and A/D rotates the vehicle like a freely tumbling arcade car.
+  if (p.onGround) {
+    if (steer && p.vx * steer < -0.5) p.vx *= .94;
+    p.vx += steer * stats.accel;
+    p.vx *= .94;
+    p.vx = Math.max(-7.2, Math.min(7.2, p.vx));
+    p.angularVelocity *= .72;
+    p.angle *= .82;
+  } else {
+    p.angularVelocity += steer * .012;
+    p.angularVelocity = Math.max(-.16, Math.min(.16, p.angularVelocity));
+    p.angularVelocity *= .992;
+    p.angle += p.angularVelocity;
+    // No air steering force: the jump keeps travelling in its launch direction.
+    p.vx *= .998;
+    p.vx = Math.max(-7.2, Math.min(7.2, p.vx));
+  }
+
   if (p.input.jump && p.jumpReady && p.onGround) {
-    p.vy = -stats.jump; p.onGround = false; p.jumpReady = false;
+    p.vy = -stats.jump;
+    p.onGround = false;
+    p.jumpReady = false;
+    p.angularVelocity = 0;
   }
   if (!p.input.jump) p.jumpReady = true;
+
   const previousBottom = p.y + stats.height / 2;
   p.vy = Math.min(p.vy + .48, 11.5);
-  p.x += p.vx; p.y += p.vy; p.angle += p.vx * .008;
+  p.x += p.vx;
+  p.y += p.vy;
   p.onGround = false;
   if (p.vy >= 0) {
     for (const [left, right, top] of mapPlatforms(map)) {
       const overlaps = p.x + stats.width / 2 > left && p.x - stats.width / 2 < right;
       const crossedTop = previousBottom <= top && p.y + stats.height / 2 >= top;
       if (overlaps && crossedTop) {
-        p.y = top - stats.height / 2; p.vy = 0; p.onGround = true; break;
+        p.y = top - stats.height / 2;
+        p.vy = 0;
+        p.onGround = true;
+        break;
       }
     }
   }
   const gap = groundGap(map);
   const overGap = p.x > gap[0] - stats.width / 2 && p.x < gap[1] + stats.width / 2;
   if (!p.onGround && !overGap && p.y + stats.height / 2 >= ARENA.floor) {
-    p.y = ARENA.floor - stats.height / 2; p.vy = 0; p.onGround = true; p.angle *= .82;
+    p.y = ARENA.floor - stats.height / 2;
+    p.vy = 0;
+    p.onGround = true;
+    p.angularVelocity = 0;
   }
 }
 function circleHitsVehicle(head, vehicle) {
@@ -252,6 +287,20 @@ function checkHeadHits(room) {
       return endRound(room, p.slot, "out");
   }
   const ah = headPosition(a), bh = headPosition(b);
+  // A helmet touching solid ground or a platform is an instant knockout.
+  for (const [p, head] of [[a, ah], [b, bh]]) {
+    const gap = groundGap(room.map);
+    const onFloor = head.x >= 0 && head.x <= ARENA.width &&
+      !(head.x > gap[0] && head.x < gap[1]) &&
+      head.y + head.r >= ARENA.floor;
+    if (onFloor) return endRound(room, p.slot, "ground");
+    for (const [left, right, top] of mapPlatforms(room.map)) {
+      if (head.x + head.r > left && head.x - head.r < right &&
+          head.y + head.r >= top && head.y - head.r < top + 8) {
+        return endRound(room, p.slot, "ground");
+      }
+    }
+  }
   if (circleHitsVehicle(ah, a)) return endRound(room, 1, "self");
   if (circleHitsVehicle(bh, b)) return endRound(room, 2, "self");
   if (circleHitsVehicle(ah, b)) return endRound(room, 1, "head");
