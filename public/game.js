@@ -103,7 +103,7 @@ socket.on("roundResult", result => {
     out:"FELL OUT OF THE ARENA!"
   }[result.reason] || "KNOCKED OUT!";
   setMessage("gameMessage", "PLAYER " + result.loser + " — " + reasonText);
-  headPop = { x:result.head.x, y:result.head.y, vx:result.head.vx, vy:result.head.vy, started:performance.now() };
+  headPop = { x:result.head.x, y:result.head.y, vx:result.head.vx, vy:result.head.vy, slot:result.head.slot, started:performance.now() };
   showOverlay("PLAYER " + result.winner + " WINS!", reasonText);
   animateHeadPop();
 });
@@ -157,6 +157,7 @@ function drawBackground(map) {
   pixelRect(0,285,900,145,p.far);
   for(let i=0;i<10;i++){const x=i*102;pixelRect(x,250+(i%2)*25,54,180,p.near);pixelRect(x+12,230+(i%2)*25,30,20,p.near);}
   pixelRect(0,430,900,70,p.ground);pixelRect(0,430,900,7,p.trim);
+  pixelRect(0,146,900,8,"#1c263b");pixelRect(0,154,900,3,p.trim);
   for(let x=12;x<900;x+=42)pixelRect(x,451,18,3,"#ffffff20");
   if(map==="foundry"||map==="volcano"){for(let x=70;x<900;x+=210){pixelRect(x,160,12,270,"#25283b");pixelRect(x-15,160,42,9,p.trim);}}
   if(map==="frost"||map==="skytemple"){for(let x=35;x<900;x+=170)pixelRect(x,422,42,8,p.trim);}
@@ -195,6 +196,7 @@ function drawVehicle(p) {
   pixelRect(p.slot===1?-w/2:w/2-5,-h/2-10,5,5,trim);
   ctx.restore();
   // Driver's head is deliberately exposed above the roof: this is the vulnerable hitbox.
+  if(headPop && headPop.slot===p.slot) return;
   const facing=p.slot===1?1:-1;
   const hx=p.x+facing*w*.18, hy=p.y-h/2-12;
   ctx.fillStyle="#342b3b";ctx.fillRect(Math.round(hx-9),Math.round(hy-9),18,18);
