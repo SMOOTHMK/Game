@@ -12,7 +12,7 @@ app.get("/health", (_req, res) => res.json({ ok: true, game: "Pixel Crash Arena"
 
 const rooms = new Map();
 const MAPS = ["sunset", "frost", "foundry", "jungle", "volcano", "neon", "skytemple", "candy"];
-const VEHICLES = ["buggy", "monster", "racer", "tractor", "tank", "rally", "kart", "bus", "pickup", "drill", "rocket", "copter"];
+const VEHICLES = ["buggy", "monster", "racer", "tractor", "tank", "rally", "kart", "bus", "pickup", "drill", "rocket", "bike"];
 const TICK_RATE = 30;
 const ARENA = { width: 900, height: 500, floor: 430, ceiling: 265, wall: 10 };
 
@@ -41,7 +41,7 @@ function vehicleStats(type) {
     pickup:  { width: 72, height: 34, accel: .35, jump: 9.6, weight: 1.2 },
     drill:   { width: 74, height: 35, accel: .32, jump: 9.3, weight: 1.35 },
     rocket:  { width: 68, height: 25, accel: .50, jump: 10.4, weight: .9 },
-    copter:  { width: 66, height: 30, accel: .39, jump: 9.8, weight: .9 }
+    bike:  { width: 66, height: 30, accel: .39, jump: 9.8, weight: .9 }
   };
   return all[type] || all.buggy;
 }
